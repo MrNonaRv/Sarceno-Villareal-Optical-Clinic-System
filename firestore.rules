@@ -1,0 +1,84 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    function existing() { return resource.data; }
+    function incoming() { return request.resource.data; }
+    
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'sachihamchi@gmail.com' ||
+        request.auth.token.email == 'gazzingganapp@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+         && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'))
+      );
+    }
+
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+
+    // Validation Helpers
+    function isValidUser(data) {
+      return data.keys().hasAll(['role', 'firstName', 'lastName', 'email', 'createdAt'])
+        && data.role in ['patient', 'staff', 'admin']
+        && data.firstName is string && data.firstName.size() <= 100
+        && data.lastName is string && data.lastName.size() <= 100
+        && data.email is string && data.email.size() <= 150
+        && (data.get('phone', '') is string && data.get('phone', '').size() <= 20)
+        && (data.get('address', '') is string && data.get('address', '').size() <= 250)
+        && (data.get('dob', '') is string && data.get('dob', '').size() <= 20)
+        && data.createdAt is number;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['name', 'durationMinutes', 'price', 'description'])
+        && data.name is string && data.name.size() <= 150
+        && data.durationMinutes is number
+        && data.price is number
+        && data.description is string && data.description.size() <= 500;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll(['patientId', 'serviceId', 'date', 'time', 'status', 'createdAt'])
+        && data.patientId is string && data.patientId.size() <= 100
+        && data.serviceId is string && data.serviceId.size() <= 100
+        && data.date is string && data.date.size() <= 20
+        && data.time is string && data.time.size() <= 20
+        && data.status in ['Pending', 'Confirmed', 'Completed', 'Cancelled']
+        && (data.get('additionalNotes', '') is string && data.get('additionalNotes', '').size() <= 1000)
+        && data.createdAt is number;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read: if isValidId(userId);
+      allow create, update: if isValidId(userId) && isValidUser(incoming());
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Services Collection
+    match /services/{serviceId} {
+      allow read: if true;
+      allow create, update: if isValidId(serviceId) && isValidService(incoming());
+      allow delete: if isValidId(serviceId) && isAdmin();
+    }
+
+    // Appointments Collection
+    match /appointments/{appointmentId} {
+      allow read: if isValidId(appointmentId);
+      allow create: if isValidId(appointmentId) 
+        && isValidAppointment(incoming())
+        && incoming().status in ['Pending', 'Confirmed'];
+      allow update: if isValidId(appointmentId) 
+        && isValidAppointment(incoming())
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(appointmentId) && isAdmin();
+    }
+  }
+}
+
