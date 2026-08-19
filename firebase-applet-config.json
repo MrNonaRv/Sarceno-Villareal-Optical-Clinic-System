@@ -1,12 +1,9 @@
 {
-  "projectId": "dazzling-strand-cxctm",
-  "appId": "1:635382587172:web:acfff20dc781d874fb5db1",
-  "apiKey": "AIzaSyATN3mqODIc73_evXtOyQ8_Y4EyriaZY5c",
-  "authDomain": "dazzling-strand-cxctm.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-308d026d-02b0-40d0-bb80-252fc030b7c4",
-  "storageBucket": "dazzling-strand-cxctm.firebasestorage.app",
-  "messagingSenderId": "635382587172",
-  "measurementId": "",
-  "oAuthClientId": "635382587172-skptumniigcm7bbvs95epn738dbgr41g.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "sarceno-villareal-optical",
+  "appId": "1:757673628642:web:fbbb9b1dcb5814e5bfdfbb",
+  "apiKey": "AIzaSyDHjjDb1_WHsf-cBnap9PEjc7daHiVOqPo",
+  "authDomain": "sarceno-villareal-optical.firebaseapp.com",
+  "storageBucket": "sarceno-villareal-optical.firebasestorage.app",
+  "messagingSenderId": "757673628642",
+  "measurementId": "G-XLE2HLP2ZF"
 }

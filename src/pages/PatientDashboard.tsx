@@ -2,7 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, Clock, Phone, Mail, User as UserIcon, Plus, Copy, Check, Printer, RefreshCw, X, AlertCircle } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { getAppointmentsByPatient, getServices, updateAppointmentStatus } from '../lib/db';
+import { 
+  getAppointmentsByPatient, 
+  getServices, 
+  updateAppointmentStatus, 
+  subscribeToPatientAppointments 
+} from '../lib/db';
 import { Appointment, Service, AppointmentStatus } from '../types';
 
 export function PatientDashboard() {
@@ -36,7 +41,15 @@ export function PatientDashboard() {
   };
 
   useEffect(() => {
-    loadData();
+    if (user && user.role === 'patient') {
+      loadData();
+      const unsubscribe = subscribeToPatientAppointments(user.id, (liveApts) => {
+        setAppointments(liveApts);
+      });
+      return () => unsubscribe();
+    } else if (!user) {
+      navigate('/login');
+    }
   }, [user, navigate]);
 
   const getService = (id: string) => {

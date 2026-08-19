@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, onSnapshot } from 'firebase/firestore';
 import { db, auth } from './firebase';
 import { Service, User, Appointment, AppointmentStatus } from '../types';
 
@@ -125,6 +125,42 @@ export async function getAppointments(): Promise<Appointment[]> {
     console.warn("Notice: Fetching appointments from Firestore", error);
     return localApts.sort((a, b) => b.createdAt - a.createdAt);
   }
+}
+
+export function subscribeToAppointments(callback: (appointments: Appointment[]) => void): () => void {
+  try {
+    const q = collection(db, 'appointments');
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const remoteApts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Appointment));
+      
+      const localApts: Appointment[] = [];
+      try {
+        const raw = localStorage.getItem('sv_optical_appointments_local');
+        if (raw) {
+          localApts.push(...JSON.parse(raw));
+        }
+      } catch (e) {}
+
+      const map = new Map<string, Appointment>();
+      localApts.forEach(a => map.set(a.id, a));
+      remoteApts.forEach(a => map.set(a.id, a));
+      
+      const sorted = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
+      callback(sorted);
+    }, (error) => {
+      console.warn("Real-time appointments listener notice:", error);
+    });
+    return unsubscribe;
+  } catch (error) {
+    console.warn("Could not setup real-time listener:", error);
+    return () => {};
+  }
+}
+
+export function subscribeToPatientAppointments(patientId: string, callback: (appointments: Appointment[]) => void): () => void {
+  return subscribeToAppointments((all) => {
+    callback(all.filter(a => a.patientId === patientId));
+  });
 }
 
 export async function getAppointmentsByPatient(patientId: string): Promise<Appointment[]> {

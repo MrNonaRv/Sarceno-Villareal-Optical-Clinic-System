@@ -33,7 +33,8 @@ import {
   getUsers, 
   getServices, 
   updateAppointmentStatus, 
-  seedServicesIfNeeded 
+  seedServicesIfNeeded,
+  subscribeToAppointments 
 } from '../lib/db';
 import { Appointment, User, Service, AppointmentStatus } from '../types';
 
@@ -59,10 +60,14 @@ export function AdminDashboard() {
   const [loading, setLoading] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
 
-  // If user is admin/staff, load data
+  // If user is admin/staff, load data and subscribe to real-time updates
   useEffect(() => {
     if (isAdmin) {
       loadData();
+      const unsubscribe = subscribeToAppointments((liveApts) => {
+        setAppointments(liveApts);
+      });
+      return () => unsubscribe();
     }
   }, [isAdmin]);
 
