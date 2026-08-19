@@ -21,57 +21,61 @@ export function LandingPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-indigo-800 via-indigo-600 to-purple-700 overflow-hidden text-white">
+      <section className="relative bg-gradient-to-br from-indigo-900 via-indigo-700 to-purple-800 overflow-hidden text-white">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1509695507497-903c140c43b0?auto=format&fit=crop&q=80&w=2000')] opacity-20 bg-cover bg-center mix-blend-overlay"></div>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 lg:py-32 relative z-10 flex flex-col items-center text-center">
-          <div className="bg-white/10 p-4 rounded-full backdrop-blur-sm mb-6 inline-block ring-1 ring-white/20">
-            <Eye size={48} className="text-indigo-100" />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-32 relative z-10 flex flex-col items-center text-center">
+          <div className="bg-white/10 p-3.5 sm:p-4 rounded-2xl backdrop-blur-sm mb-4 sm:mb-6 inline-block ring-1 ring-white/20 shadow-lg">
+            <Eye className="w-8 h-8 sm:w-12 sm:h-12 text-indigo-100" />
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6 max-w-4xl">
-            Sarceno-Villareal<br />Optical Clinic System
+          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 sm:mb-6 max-w-4xl leading-tight">
+            Sarceno-Villareal<br />
+            <span className="text-indigo-200">Optical Clinic System</span>
           </h1>
-          <div className="flex items-center justify-center gap-2 mb-8 text-indigo-100 text-lg">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-            <span>Poblacion, Tabuc, Mambusao, Capiz</span>
+          <div className="flex items-center justify-center gap-2 mb-6 sm:mb-8 text-indigo-100 text-sm sm:text-base bg-white/10 px-4 py-2 rounded-full backdrop-blur-xs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 shrink-0"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span className="truncate">Poblacion, Tabuc, Mambusao, Capiz</span>
           </div>
-          <p className="text-lg md:text-xl text-indigo-50 mb-10 max-w-2xl font-light">
-            Experience premium eye care with our team of dedicated optometrists. Book your appointment online and discover the clarity you deserve.
+          <p className="text-base sm:text-lg md:text-xl text-indigo-50/90 mb-8 sm:mb-10 max-w-2xl font-normal leading-relaxed px-2">
+            Experience comprehensive eye examinations, prescription eyewear, and personalized optical care. Book your visit online in seconds.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto max-w-sm sm:max-w-none">
             <button 
               onClick={() => navigate('/booking')}
-              className="bg-white text-indigo-600 hover:bg-slate-50 px-8 py-3.5 rounded-lg font-semibold text-lg transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
+              className="min-h-[48px] bg-white text-indigo-700 hover:bg-slate-50 px-8 py-3.5 rounded-xl font-bold text-base transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2 cursor-pointer active:scale-98"
             >
               <CalendarIcon size={20} />
-              Book Appointment
+              <span>Book Appointment</span>
             </button>
             <a 
               href="#services"
-              className="bg-indigo-700/50 hover:bg-indigo-700/70 backdrop-blur-sm border border-indigo-300/30 text-white px-8 py-3.5 rounded-lg font-medium text-lg transition-all flex items-center justify-center"
+              className="min-h-[48px] bg-indigo-800/60 hover:bg-indigo-800/80 backdrop-blur-sm border border-indigo-300/30 text-white px-8 py-3.5 rounded-xl font-semibold text-base transition-all flex items-center justify-center cursor-pointer"
             >
-              Learn More
+              Explore Services
             </a>
           </div>
         </div>
       </section>
 
       {/* Why Choose Us */}
-      <section id="about" className="py-20 bg-white">
+      <section id="about" className="py-14 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
+          <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
             <div>
-              <h2 className="text-3xl font-bold text-slate-900 mb-4">Why Choose Us?</h2>
-              <p className="text-slate-600 mb-10 text-lg">We combine expertise, compassion, and cutting-edge technology to deliver exceptional eye care.</p>
+              <div className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">
+                Trusted Eye Care
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 sm:mb-4">Why Choose SV Optical?</h2>
+              <p className="text-slate-600 mb-8 sm:mb-10 text-base sm:text-lg">We combine clinical expertise, patient comfort, and optical technology for clear and healthy vision.</p>
               
-              <div className="space-y-8">
-                <Feature icon={<ShieldCheck size={24} />} title="Expert Professionals" desc="Highly trained optometrists with years of experience." />
-                <Feature icon={<Clock size={24} />} title="Convenient Scheduling" desc="Easy online booking with flexible appointment times." />
-                <Feature icon={<Activity size={24} />} title="Advanced Technology" desc="State-of-the-art diagnostic equipment for accurate results." />
-                <Feature icon={<Users size={24} />} title="Patient-Centered Care" desc="Personalized treatment plans tailored to your needs." />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6 sm:gap-8">
+                <Feature icon={<ShieldCheck size={22} />} title="Expert Professionals" desc="Accredited optometrists providing careful, thorough refractions." />
+                <Feature icon={<Clock size={22} />} title="Convenient Scheduling" desc="Select your preferred date & time slot directly from your phone." />
+                <Feature icon={<Activity size={22} />} title="Modern Equipment" desc="Accurate diagnostic tools and computerized optical refractions." />
+                <Feature icon={<Users size={22} />} title="Personalized Prescription" desc="Frames and lenses customized to your lifestyle and prescription." />
               </div>
             </div>
             
-            <div className="relative rounded-3xl overflow-hidden shadow-2xl aspect-square md:aspect-auto md:h-full group">
+            <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl aspect-4/3 sm:aspect-square md:aspect-auto md:h-full group min-h-[260px]">
               <img 
                 src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&q=80&w=1200" 
                 alt="Optometrist examining patient" 
@@ -81,12 +85,12 @@ export function LandingPage() {
                 }}
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-indigo-900/90 via-indigo-900/40 to-transparent flex flex-col items-center justify-end p-10 text-center text-white">
-                <div className="bg-white/20 p-4 rounded-full mb-6 backdrop-blur-md">
-                   <Eye size={48} className="text-white" />
+              <div className="absolute inset-0 bg-gradient-to-t from-indigo-950/90 via-indigo-900/40 to-transparent flex flex-col items-center justify-end p-6 sm:p-10 text-center text-white">
+                <div className="bg-white/20 p-3 sm:p-4 rounded-2xl mb-4 backdrop-blur-md">
+                   <Eye size={36} className="text-white" />
                 </div>
-                <h3 className="text-3xl font-bold mb-3">Clear Vision, Better Life</h3>
-                <p className="text-indigo-100 text-lg">Your vision is our priority.</p>
+                <h3 className="text-xl sm:text-2xl font-bold mb-1 sm:mb-2">Clear Vision, Better Life</h3>
+                <p className="text-indigo-100 text-sm sm:text-base">Your eye health is our top priority.</p>
               </div>
             </div>
           </div>
@@ -94,14 +98,17 @@ export function LandingPage() {
       </section>
 
       {/* Services Section */}
-      <section id="services" className="py-20 bg-slate-50">
+      <section id="services" className="py-14 sm:py-20 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-slate-900 mb-4">Our Services</h2>
-            <p className="text-slate-600 text-lg">Comprehensive eye care solutions tailored to your needs.</p>
+          <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
+            <div className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">
+              Clinical Services
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3 sm:mb-4">Our Optical Services</h2>
+            <p className="text-slate-600 text-sm sm:text-base">Comprehensive solutions tailored to your unique visual requirements.</p>
           </div>
           
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6">
             {services.map((service, i) => {
               const images = [
                 "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&q=80&w=800",
@@ -111,8 +118,8 @@ export function LandingPage() {
                 "https://images.unsplash.com/photo-1509695507497-903c140c43b0?auto=format&fit=crop&q=80&w=800",
               ];
               return (
-              <div key={service.id} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 hover:shadow-md transition-shadow flex flex-col h-full group">
-                <div className="h-40 overflow-hidden relative bg-slate-100">
+              <div key={service.id} className="bg-white rounded-2xl overflow-hidden shadow-xs border border-slate-200/80 hover:shadow-md transition-all flex flex-col h-full group">
+                <div className="h-44 sm:h-40 overflow-hidden relative bg-slate-100">
                   <img 
                     src={images[i % images.length]} 
                     alt={service.name} 
@@ -120,18 +127,20 @@ export function LandingPage() {
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1591076482161-42ce6da69f67?auto=format&fit=crop&q=80&w=800";
                     }}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" 
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
                   />
+                  <div className="absolute top-2.5 right-2.5 bg-slate-900/70 backdrop-blur-xs text-white text-[11px] font-semibold px-2 py-1 rounded-md flex items-center gap-1">
+                    <Clock size={11}/> {service.durationMinutes}m
+                  </div>
                 </div>
-                <div className="p-6 flex flex-col flex-grow">
-                  <h3 className="text-lg font-bold text-slate-900 mb-2 leading-tight">{service.name}</h3>
-                  <span className="text-xs font-medium text-slate-400 mb-3 flex items-center gap-1"><Clock size={12}/> {service.durationMinutes} minutes</span>
-                  <p className="text-sm text-slate-600 mb-4 flex-grow">{service.description}</p>
+                <div className="p-5 flex flex-col flex-grow">
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-1.5 leading-snug">{service.name}</h3>
+                  <p className="text-xs sm:text-sm text-slate-600 mb-4 flex-grow line-clamp-3">{service.description}</p>
                   <div className="flex items-center justify-between mt-auto pt-3 border-t border-slate-100">
-                    <div className="text-lg font-bold text-indigo-600">₱ {service.price.toFixed(2)}</div>
+                    <div className="text-base sm:text-lg font-bold text-indigo-600">₱ {service.price.toFixed(2)}</div>
                     <button 
                       onClick={() => navigate(`/booking?serviceId=${service.id}`)}
-                      className="px-3 py-1.5 bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer"
+                      className="min-h-[38px] px-3.5 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer active:scale-95"
                     >
                       Book <ArrowRight size={14} />
                     </button>

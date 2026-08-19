@@ -85,24 +85,24 @@ export function PatientDashboard() {
     : appointments.filter(a => a.status === filter);
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-slate-50 py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-[calc(100vh-64px)] bg-slate-50 py-6 sm:py-10 px-3 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 mb-1">My Appointments</h1>
-            <p className="text-slate-500">View, track, and manage your scheduled eye clinic visits</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1 tracking-tight">My Appointments</h1>
+            <p className="text-xs sm:text-sm text-slate-500">View, track, and manage your scheduled optical clinic visits</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={loadData}
-              className="p-2.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors shadow-sm cursor-pointer"
+              className="min-h-[42px] p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors shadow-xs cursor-pointer flex items-center justify-center"
               title="Refresh appointments"
             >
-              <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+              <RefreshCw size={18} className={loading ? 'animate-spin text-indigo-600' : ''} />
             </button>
             <button
               onClick={() => navigate('/booking')}
-              className="px-4 py-2.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
+              className="flex-1 sm:flex-none min-h-[42px] px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-98"
             >
               <Plus size={18} />
               <span>Book Appointment</span>
@@ -110,8 +110,8 @@ export function PatientDashboard() {
           </div>
         </div>
 
-        {/* Filter Tabs */}
-        <div className="flex overflow-x-auto gap-2 pb-2 mb-6 scrollbar-none">
+        {/* Filter Tabs - Horizontal Scroll on Phones */}
+        <div className="flex overflow-x-auto gap-2 pb-2 mb-6 scrollbar-none -mx-1 px-1">
           {(['All', 'Pending', 'Confirmed', 'Completed', 'Cancelled'] as const).map(tab => {
             const count = tab === 'All' 
               ? appointments.length 
@@ -121,14 +121,14 @@ export function PatientDashboard() {
               <button
                 key={tab}
                 onClick={() => setFilter(tab)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 ${
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 shrink-0 ${
                   isActive
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50'
                 }`}
               >
                 <span>{tab}</span>
-                <span className={`text-xs px-1.5 py-0.5 rounded-full ${
+                <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-full ${
                   isActive ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-600'
                 }`}>
                   {count}
@@ -139,24 +139,24 @@ export function PatientDashboard() {
         </div>
 
         {loading ? (
-          <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
+          <div className="bg-white rounded-2xl p-10 sm:p-12 text-center border border-slate-200">
             <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-slate-500">Loading your appointments...</p>
+            <p className="text-slate-500 text-sm">Loading your appointments...</p>
           </div>
         ) : filteredAppointments.length === 0 ? (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-12 text-center">
-            <Calendar size={48} className="mx-auto text-slate-300 mb-4" />
-            <h3 className="text-xl font-bold text-slate-900 mb-2">
+          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-8 sm:p-12 text-center">
+            <Calendar size={42} className="mx-auto text-slate-300 mb-3 sm:mb-4" />
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-2">
               {filter === 'All' ? 'No appointments yet' : `No ${filter.toLowerCase()} appointments`}
             </h3>
-            <p className="text-slate-500 mb-6 max-w-md mx-auto">
+            <p className="text-slate-500 text-xs sm:text-sm mb-6 max-w-md mx-auto">
               {filter === 'All' 
                 ? "You haven't scheduled any eye care appointments yet. Book an appointment today for clearer vision."
                 : `You currently do not have any appointments in the ${filter} status.`}
             </p>
             <button 
               onClick={() => navigate('/booking')}
-              className="px-6 py-2.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-sm"
+              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
             >
               <Plus size={18} />
               <span>Book New Appointment</span>
@@ -167,20 +167,20 @@ export function PatientDashboard() {
             {filteredAppointments.map(apt => {
               const svc = getService(apt.serviceId);
               return (
-                <div key={apt.id} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:border-slate-300 transition-all">
-                  <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2 bg-slate-50/60">
-                    <div className="flex items-center gap-3">
-                      <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                        <span>Appointment #{apt.id.replace('APT-', '')}</span>
+                <div key={apt.id} className="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden hover:border-slate-300 transition-all">
+                  <div className="px-4 sm:px-6 py-3.5 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2 bg-slate-50/70">
+                    <div className="flex items-center gap-2 sm:gap-3">
+                      <h3 className="font-bold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                        <span className="font-mono text-indigo-700">{apt.id}</span>
                         <button
                           onClick={() => handleCopyId(apt.id)}
-                          className="text-slate-400 hover:text-indigo-600 p-1 rounded transition-colors cursor-pointer"
+                          className="text-slate-400 hover:text-indigo-600 p-1 rounded-md transition-colors cursor-pointer"
                           title="Copy Appointment ID"
                         >
                           {copiedId === apt.id ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
                         </button>
                       </h3>
-                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-md ${
+                      <span className={`text-[11px] sm:text-xs font-bold px-2.5 py-0.5 rounded-full ${
                         apt.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
                         apt.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' :
                         apt.status === 'Completed' ? 'bg-blue-100 text-blue-800' :
@@ -189,25 +189,25 @@ export function PatientDashboard() {
                         {apt.status}
                       </span>
                     </div>
-                    <div className="text-sm font-semibold text-indigo-600">
+                    <div className="text-sm font-bold text-indigo-600">
                       {svc ? `₱${svc.price.toFixed(2)}` : ''}
                     </div>
                   </div>
                   
-                  <div className="p-6 grid sm:grid-cols-2 gap-6">
+                  <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                     <div className="space-y-3">
                       <div className="flex gap-3">
                         <Calendar size={18} className="text-indigo-600 shrink-0 mt-0.5" />
                         <div>
-                          <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Date & Time</div>
-                          <div className="font-semibold text-slate-900">{apt.date} at {apt.time}</div>
+                          <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Date & Time</div>
+                          <div className="font-semibold text-slate-900 text-sm">{apt.date} at {apt.time}</div>
                         </div>
                       </div>
                       <div className="flex gap-3">
                         <Clock size={18} className="text-indigo-600 shrink-0 mt-0.5" />
                         <div>
-                          <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Service</div>
-                          <div className="font-semibold text-slate-900">{getServiceName(apt.serviceId)}</div>
+                          <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Service</div>
+                          <div className="font-semibold text-slate-900 text-sm">{getServiceName(apt.serviceId)}</div>
                         </div>
                       </div>
                     </div>
@@ -216,35 +216,35 @@ export function PatientDashboard() {
                       <div className="flex gap-3">
                         <UserIcon size={18} className="text-indigo-600 shrink-0 mt-0.5" />
                         <div>
-                          <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Patient Name</div>
-                          <div className="font-semibold text-slate-900">{user?.firstName} {user?.lastName}</div>
+                          <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Patient Name</div>
+                          <div className="font-semibold text-slate-900 text-sm">{user?.firstName} {user?.lastName}</div>
                         </div>
                       </div>
                       <div className="flex gap-3">
                         <Phone size={18} className="text-indigo-600 shrink-0 mt-0.5" />
                         <div>
-                          <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Contact Phone</div>
-                          <div className="font-semibold text-slate-900">{user?.phone || 'Not provided'}</div>
+                          <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Contact Phone</div>
+                          <div className="font-semibold text-slate-900 text-sm">{user?.phone || 'Not provided'}</div>
                         </div>
                       </div>
                     </div>
                   </div>
 
                   {apt.additionalNotes && (
-                    <div className="px-6 pb-4">
-                      <div className="p-3 bg-slate-50 rounded-lg text-xs text-slate-600 border border-slate-100">
+                    <div className="px-4 sm:px-6 pb-4">
+                      <div className="p-3 bg-slate-50 rounded-xl text-xs text-slate-600 border border-slate-100">
                         <span className="font-semibold text-slate-700">Notes: </span>
                         {apt.additionalNotes}
                       </div>
                     </div>
                   )}
                   
-                  <div className="px-6 py-3.5 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                  <div className="px-4 sm:px-6 py-3 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2">
                       {apt.status !== 'Cancelled' && apt.status !== 'Completed' && (
                         <button 
                           onClick={() => handleCancel(apt.id)}
-                          className="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition-colors cursor-pointer"
+                          className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition-colors cursor-pointer"
                         >
                           Cancel Appointment
                         </button>
@@ -252,7 +252,7 @@ export function PatientDashboard() {
                       {apt.status === 'Cancelled' && (
                         <button
                           onClick={() => navigate(`/booking?serviceId=${apt.serviceId}`)}
-                          className="px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 border border-indigo-200 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
+                          className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 border border-indigo-200 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                         >
                           <Plus size={14} /> Rebook Service
                         </button>
@@ -262,7 +262,7 @@ export function PatientDashboard() {
                     <div className="flex items-center gap-2 ml-auto">
                       <button
                         onClick={() => setSelectedAppointment(apt)}
-                        className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors shadow-sm cursor-pointer flex items-center gap-1.5"
+                        className="min-h-[36px] px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors shadow-2xs cursor-pointer flex items-center gap-1.5"
                       >
                         <Printer size={14} />
                         <span>View Slip</span>
@@ -277,27 +277,27 @@ export function PatientDashboard() {
 
         {/* Appointment Slip Modal */}
         {selectedAppointment && (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 sm:p-8 relative">
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-md w-full p-5 sm:p-8 relative my-auto">
               <button
                 onClick={() => setSelectedAppointment(null)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
 
-              <div className="text-center mb-6">
-                <div className="text-xs font-bold text-indigo-600 uppercase tracking-widest mb-1">
+              <div className="text-center mb-5">
+                <div className="text-[11px] font-bold text-indigo-600 uppercase tracking-widest mb-1">
                   Sarceno-Villareal Optical Clinic
                 </div>
-                <h3 className="text-2xl font-bold text-slate-900">Appointment Slip</h3>
+                <h3 className="text-xl sm:text-2xl font-bold text-slate-900">Appointment Slip</h3>
                 <p className="text-xs text-slate-500">Poblacion, Tabuc, Mambusao, Capiz</p>
               </div>
 
-              <div className="bg-slate-50 rounded-xl p-5 space-y-3.5 border border-slate-200 mb-6 text-sm">
+              <div className="bg-slate-50/80 rounded-2xl p-4 sm:p-5 space-y-3 border border-slate-200 mb-5 text-xs sm:text-sm">
                 <div className="flex justify-between border-b border-slate-200 pb-2">
                   <span className="text-slate-500">Reference:</span>
-                  <span className="font-mono font-bold text-slate-900">{selectedAppointment.id}</span>
+                  <span className="font-mono font-bold text-indigo-700">{selectedAppointment.id}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Status:</span>
@@ -321,17 +321,17 @@ export function PatientDashboard() {
                 </div>
               </div>
 
-              <div className="flex gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => window.print()}
-                  className="flex-1 py-2.5 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                  className="min-h-[44px] py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   <Printer size={16} />
                   <span>Print Slip</span>
                 </button>
                 <button
                   onClick={() => setSelectedAppointment(null)}
-                  className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-lg font-medium hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="min-h-[44px] py-2.5 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-center"
                 >
                   Close
                 </button>

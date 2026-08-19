@@ -127,33 +127,33 @@ export function BookingPage() {
 
   if (isSuccess && createdAppointment) {
     return (
-      <div className="min-h-[calc(100vh-64px)] bg-slate-50 flex items-center justify-center p-4 py-12">
-        <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-8 w-full max-w-lg text-center">
-          <div className="mx-auto w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-6">
-            <CheckCircle2 size={36} className="text-emerald-600" />
+      <div className="min-h-[calc(100vh-64px)] bg-slate-50 flex items-center justify-center p-3 sm:p-6 py-8 sm:py-12">
+        <div className="bg-white rounded-2xl sm:rounded-3xl shadow-lg border border-slate-200 p-5 sm:p-8 w-full max-w-lg text-center">
+          <div className="mx-auto w-14 h-14 sm:w-16 sm:h-16 bg-emerald-100 rounded-2xl flex items-center justify-center mb-4 sm:mb-6 shadow-xs">
+            <CheckCircle2 size={32} className="text-emerald-600 sm:w-9 sm:h-9" />
           </div>
-          <h2 className="text-3xl font-bold text-slate-900 mb-2">Appointment Confirmed!</h2>
-          <p className="text-slate-500 mb-8">Your appointment has been successfully scheduled.</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1 sm:mb-2">Appointment Confirmed!</h2>
+          <p className="text-slate-500 text-xs sm:text-sm mb-6 sm:mb-8">Your eye care consultation has been scheduled.</p>
           
-          <div className="bg-slate-50 rounded-xl p-6 text-left space-y-4 mb-8 border border-slate-100">
+          <div className="bg-slate-50/80 rounded-2xl p-4 sm:p-6 text-left space-y-3 sm:space-y-4 mb-6 sm:mb-8 border border-slate-200/80 text-sm">
             <div className="flex gap-3">
-              <User size={20} className="text-indigo-600 shrink-0 mt-0.5" />
+              <User size={18} className="text-indigo-600 shrink-0 mt-0.5" />
               <div>
-                <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Patient Name</div>
+                <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Patient Name</div>
                 <div className="font-semibold text-slate-900">{formData.fullName}</div>
               </div>
             </div>
             <div className="flex gap-3">
-              <Calendar size={20} className="text-indigo-600 shrink-0 mt-0.5" />
+              <Calendar size={18} className="text-indigo-600 shrink-0 mt-0.5" />
               <div>
-                <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Appointment Date & Time</div>
+                <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Date & Time</div>
                 <div className="font-semibold text-slate-900">{formData.date} at {formData.time}</div>
               </div>
             </div>
             <div className="flex gap-3">
-              <Clock size={20} className="text-indigo-600 shrink-0 mt-0.5" />
+              <Clock size={18} className="text-indigo-600 shrink-0 mt-0.5" />
               <div>
-                <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Selected Service</div>
+                <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Selected Service</div>
                 <div className="font-semibold text-slate-900">
                   {selectedService ? selectedService.name : 'Eye Care Service'} 
                   {selectedService && ` (₱${selectedService.price.toFixed(2)})`}
@@ -161,20 +161,20 @@ export function BookingPage() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Mail size={20} className="text-indigo-600 shrink-0 mt-0.5" />
+              <Mail size={18} className="text-indigo-600 shrink-0 mt-0.5" />
               <div>
-                <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Confirmation Email</div>
-                <div className="font-medium text-slate-900">{formData.email}</div>
+                <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Contact Email</div>
+                <div className="font-medium text-slate-900 truncate">{formData.email}</div>
               </div>
             </div>
-            <div className="flex gap-3 items-center justify-between pt-2 border-t border-slate-200">
+            <div className="flex items-center justify-between pt-3 border-t border-slate-200">
               <div>
-                <div className="text-xs text-slate-500 font-medium uppercase tracking-wider">Booking Reference</div>
-                <div className="font-mono font-bold text-indigo-600">{createdAppointment.id}</div>
+                <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Reference ID</div>
+                <div className="font-mono font-bold text-xs sm:text-sm text-indigo-600">{createdAppointment.id}</div>
               </div>
               <button 
                 onClick={handleCopyReference}
-                className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-1 transition-colors cursor-pointer"
+                className="min-h-[38px] px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                 title="Copy reference"
               >
                 {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
@@ -183,24 +183,24 @@ export function BookingPage() {
             </div>
           </div>
           
-          <div className="flex flex-col sm:flex-row gap-3 justify-center mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
             <button 
               onClick={handlePrint} 
-              className="px-4 py-2.5 rounded-lg border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-medium hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 cursor-pointer text-sm"
             >
               <Printer size={16} />
               <span>Print Slip</span>
             </button>
             <button 
               onClick={handleBookAnother} 
-              className="px-4 py-2.5 rounded-lg border border-indigo-200 text-indigo-600 font-medium hover:bg-indigo-50 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-indigo-200 text-indigo-700 font-medium hover:bg-indigo-50 transition-colors flex items-center justify-center gap-2 cursor-pointer text-sm"
             >
               <PlusCircle size={16} />
               <span>Book Another</span>
             </button>
             <button 
               onClick={() => navigate('/patient-dashboard')} 
-              className="px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors shadow-sm cursor-pointer"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer text-sm flex items-center justify-center"
             >
               My Appointments
             </button>
@@ -209,7 +209,7 @@ export function BookingPage() {
           <div>
             <button 
               onClick={() => navigate('/')} 
-              className="text-sm text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
+              className="text-xs sm:text-sm text-slate-500 hover:text-slate-700 transition-colors cursor-pointer py-2"
             >
               ← Back to Home
             </button>
@@ -220,25 +220,25 @@ export function BookingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 flex justify-center">
+    <div className="min-h-screen bg-slate-50 py-8 sm:py-12 px-3 sm:px-6 lg:px-8 flex justify-center">
       <div className="max-w-2xl w-full">
         
-        <div className="text-center mb-10">
-          <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-2 tracking-tight">Book Your Appointment</h1>
-          <p className="text-base sm:text-lg text-slate-600">Schedule your eye care consultation with our clinic</p>
+        <div className="text-center mb-6 sm:mb-10">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-2 tracking-tight">Book Your Appointment</h1>
+          <p className="text-sm sm:text-base text-slate-600">Schedule your eye care consultation in a few simple steps</p>
         </div>
 
-        {error && <div className="mb-6 p-4 bg-red-50 text-red-600 rounded-xl border border-red-100 text-sm font-medium">{error}</div>}
+        {error && <div className="mb-6 p-4 bg-rose-50 text-rose-700 rounded-xl border border-rose-100 text-sm font-medium">{error}</div>}
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <form onSubmit={handleSubmit} className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
           {/* Patient Info Section */}
-          <div className="p-6 sm:p-8 border-b border-slate-100">
-            <div className="flex items-center gap-2 mb-6">
-              <User size={20} className="text-indigo-600" />
-              <h3 className="text-lg font-bold text-slate-800">Patient Information</h3>
+          <div className="p-5 sm:p-8 border-b border-slate-100">
+            <div className="flex items-center gap-2 mb-4 sm:mb-6">
+              <User size={18} className="text-indigo-600" />
+              <h3 className="text-base sm:text-lg font-bold text-slate-800">Patient Information</h3>
             </div>
             
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Full Name *</label>
                 <input 
@@ -247,7 +247,7 @@ export function BookingPage() {
                   required
                   value={formData.fullName}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -258,20 +258,20 @@ export function BookingPage() {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-base sm:text-sm"
                 />
               </div>
             </div>
           </div>
 
           {/* Appointment Details Section */}
-          <div className="p-6 sm:p-8 bg-slate-50/40">
-            <div className="flex items-center gap-2 mb-6">
-              <Clock size={20} className="text-indigo-600" />
-              <h3 className="text-lg font-bold text-slate-800">Appointment Details</h3>
+          <div className="p-5 sm:p-8 bg-slate-50/40">
+            <div className="flex items-center gap-2 mb-4 sm:mb-6">
+              <Clock size={18} className="text-indigo-600" />
+              <h3 className="text-base sm:text-lg font-bold text-slate-800">Appointment Details</h3>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-5 sm:space-y-6">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Service Type *</label>
                 <select 
@@ -279,7 +279,7 @@ export function BookingPage() {
                   required
                   value={formData.serviceId}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-base sm:text-sm"
                 >
                   <option value="" disabled>Select an optical service</option>
                   {services.map(s => (
@@ -289,7 +289,7 @@ export function BookingPage() {
                   ))}
                 </select>
                 {selectedService && (
-                  <p className="mt-2 text-xs text-slate-500 bg-indigo-50/60 p-2.5 rounded-lg border border-indigo-100">
+                  <p className="mt-2 text-xs text-slate-600 bg-indigo-50/70 p-3 rounded-xl border border-indigo-100">
                     {selectedService.description}
                   </p>
                 )}
@@ -304,13 +304,20 @@ export function BookingPage() {
                   required
                   value={formData.date}
                   onChange={handleChange}
-                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-base sm:text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">Preferred Time Slot *</label>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">Preferred Time Slot *</label>
+                  {formData.time && (
+                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
+                      Selected: {formData.time}
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5">
                   {timeSlots.map(t => {
                     const isSelected = formData.time === t;
                     return (
@@ -318,9 +325,9 @@ export function BookingPage() {
                         key={t}
                         type="button"
                         onClick={() => handleSelectTime(t)}
-                        className={`py-2 px-3 text-xs font-medium rounded-lg border transition-all cursor-pointer text-center ${
+                        className={`min-h-[44px] py-2 px-2.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer text-center flex items-center justify-center active:scale-95 ${
                           isSelected
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm ring-2 ring-indigo-200'
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs ring-2 ring-indigo-200 font-bold'
                             : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50'
                         }`}
                       >
@@ -339,24 +346,24 @@ export function BookingPage() {
                   value={formData.notes}
                   onChange={handleChange}
                   placeholder="Any vision symptoms, previous prescriptions, or specific requests..."
-                  className="w-full px-4 py-2.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all resize-none text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all resize-none text-base sm:text-sm"
                 ></textarea>
               </div>
             </div>
           </div>
           
-          <div className="p-6 sm:p-8 border-t border-slate-100 flex flex-col sm:flex-row justify-end gap-3 bg-white">
+          <div className="p-4 sm:p-8 border-t border-slate-100 flex flex-col sm:flex-row justify-end gap-3 bg-white">
              <button 
                 type="button"
                 onClick={() => navigate('/')}
-                className="px-6 py-2.5 rounded-lg border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition-colors cursor-pointer text-sm"
               >
                 Cancel
               </button>
               <button 
                 type="submit"
                 disabled={isLoading}
-                className="px-8 py-2.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto min-h-[46px] px-8 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition-colors shadow-xs disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer text-sm active:scale-98"
               >
                 {isLoading ? (
                   <>

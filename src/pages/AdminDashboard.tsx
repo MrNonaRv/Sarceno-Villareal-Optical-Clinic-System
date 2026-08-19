@@ -167,23 +167,23 @@ export function AdminDashboard() {
   // If user is NOT an admin/staff or not logged in, show the Admin Portal Gate
   if (!isAdmin) {
     return (
-      <div className="min-h-[calc(100vh-64px)] bg-slate-900 flex items-center justify-center p-4 py-12">
-        <div className="bg-slate-800 border border-slate-700 rounded-3xl shadow-2xl p-8 w-full max-w-md text-white">
-          <div className="text-center mb-8">
-            <div className="w-14 h-14 bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
-              <Shield size={28} />
+      <div className="min-h-[calc(100vh-64px)] bg-slate-900 flex items-center justify-center p-3 sm:p-4 py-8 sm:py-12">
+        <div className="bg-slate-800 border border-slate-700 rounded-2xl sm:rounded-3xl shadow-2xl p-5 sm:p-8 w-full max-w-md text-white">
+          <div className="text-center mb-6 sm:mb-8">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+              <Shield size={26} className="sm:w-7 sm:h-7" />
             </div>
-            <div className="text-xs font-bold uppercase tracking-widest text-indigo-400 mb-1">
+            <div className="text-[11px] font-bold uppercase tracking-widest text-indigo-400 mb-1">
               Restricted Area
             </div>
-            <h2 className="text-2xl font-bold text-white">Optical Clinic Admin</h2>
+            <h2 className="text-xl sm:text-2xl font-bold text-white">Optical Clinic Admin</h2>
             <p className="text-xs text-slate-400 mt-1">
               Authorized personnel only. Access is monitored and logged.
             </p>
           </div>
 
           {user && !isAdmin && (
-            <div className="mb-6 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-300 flex items-start gap-2.5">
+            <div className="mb-5 p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs text-amber-300 flex items-start gap-2.5">
               <AlertTriangle size={18} className="shrink-0 text-amber-400 mt-0.5" />
               <div>
                 You are currently signed in as a patient (<span className="font-semibold text-white">{user.email}</span>). 
@@ -193,7 +193,7 @@ export function AdminDashboard() {
           )}
 
           {authError && (
-            <div className="mb-6 p-3.5 bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl text-xs font-medium">
+            <div className="mb-5 p-3.5 bg-rose-500/10 border border-rose-500/20 text-rose-300 rounded-xl text-xs font-medium">
               {authError}
             </div>
           )}
@@ -209,7 +209,7 @@ export function AdminDashboard() {
                   type="email" 
                   placeholder="admin@opticlinic.com" 
                   required
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/60 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white text-sm transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/60 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white text-base sm:text-sm transition-all"
                   value={adminEmail}
                   onChange={(e) => setAdminEmail(e.target.value)}
                 />
@@ -226,7 +226,7 @@ export function AdminDashboard() {
                   type={showAdminPassword ? "text" : "password"} 
                   placeholder="••••••••" 
                   required
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-900/60 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white text-sm transition-all"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-900/60 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-white text-base sm:text-sm transition-all"
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
                 />
@@ -243,7 +243,7 @@ export function AdminDashboard() {
             <button 
               type="submit" 
               disabled={isAuthenticating}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-colors shadow-lg shadow-indigo-600/30 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer mt-2"
+              className="w-full min-h-[44px] bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-colors shadow-lg shadow-indigo-600/30 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer mt-2 active:scale-98"
             >
               {isAuthenticating ? (
                 <>
@@ -269,7 +269,7 @@ export function AdminDashboard() {
               type="button"
               onClick={handleGoogleAdminLogin}
               disabled={isGoogleAuthenticating}
-              className="w-full mt-1 py-2.5 px-4 bg-slate-900/80 hover:bg-slate-900 border border-slate-700 rounded-xl text-slate-200 font-medium transition-colors flex items-center justify-center gap-2.5 text-xs cursor-pointer shadow-xs disabled:opacity-50"
+              className="w-full min-h-[44px] mt-1 py-2.5 px-4 bg-slate-900/80 hover:bg-slate-900 border border-slate-700 rounded-xl text-slate-200 font-medium transition-colors flex items-center justify-center gap-2.5 text-xs cursor-pointer shadow-xs disabled:opacity-50"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -282,15 +282,15 @@ export function AdminDashboard() {
           </div>
 
           {/* Quick Demo Login Fill */}
-          <div className="mt-6 pt-6 border-t border-slate-700/60">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center mb-3">
+          <div className="mt-5 pt-5 border-t border-slate-700/60">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center mb-2.5">
               Admin Quick Demo Fill
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={fillAdminDemo}
-                className="px-3 py-2 text-xs font-medium text-slate-300 bg-slate-700/50 hover:bg-slate-700 hover:text-white border border-slate-600/50 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[38px] px-3 py-2 text-xs font-medium text-slate-300 bg-slate-700/50 hover:bg-slate-700 hover:text-white border border-slate-600/50 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Shield size={13} />
                 <span>Staff Demo</span>
@@ -298,7 +298,7 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={fillPrimaryAdminDemo}
-                className="px-3 py-2 text-xs font-medium text-slate-300 bg-slate-700/50 hover:bg-slate-700 hover:text-white border border-slate-600/50 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                className="min-h-[38px] px-3 py-2 text-xs font-medium text-slate-300 bg-slate-700/50 hover:bg-slate-700 hover:text-white border border-slate-600/50 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Lock size={13} />
                 <span>Super Admin</span>
@@ -306,10 +306,10 @@ export function AdminDashboard() {
             </div>
           </div>
 
-          <div className="mt-6 text-center">
+          <div className="mt-5 text-center">
             <Link 
               to="/" 
-              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors py-1"
             >
               <ArrowLeft size={14} />
               <span>Return to Client Home</span>
@@ -350,14 +350,14 @@ export function AdminDashboard() {
   });
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-slate-100 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-[calc(100vh-64px)] bg-slate-100 py-6 sm:py-8 px-3 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
         
         {/* Admin Header Bar */}
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-slate-200 p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5 mb-1">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white uppercase tracking-wider flex items-center gap-1">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-600 text-white uppercase tracking-wider flex items-center gap-1">
                 <Shield size={12} />
                 Admin Portal
               </span>
@@ -365,48 +365,48 @@ export function AdminDashboard() {
                 /admin
               </span>
             </div>
-            <h1 className="text-2xl font-bold text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
               Sarceno-Villareal Optical Clinic Management
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Signed in as: <span className="font-semibold text-slate-800">{user?.firstName || 'Admin'} {user?.lastName || ''}</span> ({user?.email})
+              Signed in: <span className="font-semibold text-slate-800">{user?.firstName || 'Admin'} {user?.lastName || ''}</span> <span className="hidden sm:inline">({user?.email})</span>
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <button
               onClick={loadData}
-              className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              className="min-h-[38px] p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer flex items-center justify-center"
               title="Refresh Data"
             >
-              <RefreshCw size={18} className={loading ? 'animate-spin text-indigo-600' : ''} />
+              <RefreshCw size={16} className={loading ? 'animate-spin text-indigo-600' : ''} />
             </button>
             <button
               onClick={() => window.print()}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <Printer size={16} />
-              <span>Print Roster</span>
+              <Printer size={15} />
+              <span>Print</span>
             </button>
             <Link
               to="/"
-              className="px-3.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition-colors flex items-center gap-1.5"
+              className="min-h-[38px] px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition-colors flex items-center gap-1"
             >
-              <span>View Client Site</span>
+              <span>Client Site</span>
               <ChevronRight size={14} />
             </Link>
             <button
               onClick={handleAdminLogout}
-              className="px-3.5 py-2.5 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <LogOut size={16} />
+              <LogOut size={15} />
               <span>Logout</span>
             </button>
           </div>
         </div>
 
         {/* Stats Metrics Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           <StatBox 
             title="Total Bookings" 
             value={stats.total} 
@@ -415,103 +415,103 @@ export function AdminDashboard() {
             isActive={activeTab === 'appointments' && filter === 'All'}
           />
           <StatBox 
-            title="Pending Approval" 
+            title="Pending Queue" 
             value={stats.pending} 
             icon={<Clock size={18} className="text-amber-500" />} 
             onClick={() => { setActiveTab('appointments'); setFilter('Pending'); }}
             isActive={activeTab === 'appointments' && filter === 'Pending'}
           />
           <StatBox 
-            title="Confirmed Queue" 
+            title="Confirmed" 
             value={stats.confirmed} 
             icon={<CheckCircle size={18} className="text-emerald-500" />} 
             onClick={() => { setActiveTab('appointments'); setFilter('Confirmed'); }}
             isActive={activeTab === 'appointments' && filter === 'Confirmed'}
           />
           <StatBox 
-            title="Completed Visits" 
+            title="Completed" 
             value={stats.completed} 
             icon={<Check size={18} className="text-blue-500" />} 
             onClick={() => { setActiveTab('appointments'); setFilter('Completed'); }}
             isActive={activeTab === 'appointments' && filter === 'Completed'}
           />
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between h-28 col-span-2 lg:col-span-1">
+          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-4 sm:p-5 flex flex-col justify-between h-24 sm:h-28 col-span-2 sm:col-span-1">
             <div className="flex justify-between items-start">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Clinic Revenue</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Est. Revenue</span>
               <div className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg">
                 <DollarSign size={16} />
               </div>
             </div>
-            <div className="text-2xl font-black text-slate-900">
+            <div className="text-xl sm:text-2xl font-black text-slate-900">
               ₱ {stats.totalRevenue.toLocaleString()}
             </div>
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+        {/* Tab Navigation - Horizontal Scroll on Phones */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
           <button
             onClick={() => setActiveTab('appointments')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
               activeTab === 'appointments'
-                ? 'bg-indigo-600 text-white shadow-sm'
+                ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
             <Calendar size={16} />
-            <span>Appointments & Queue ({appointments.length})</span>
+            <span>Appointments ({appointments.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('services')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
               activeTab === 'services'
-                ? 'bg-indigo-600 text-white shadow-sm'
+                ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
             <Sliders size={16} />
-            <span>Optical Services ({services.length})</span>
+            <span>Services ({services.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('patients')}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2 ${
+            className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
               activeTab === 'patients'
-                ? 'bg-indigo-600 text-white shadow-sm'
+                ? 'bg-indigo-600 text-white shadow-xs'
                 : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
             <Users size={16} />
-            <span>Patients Directory ({users.length})</span>
+            <span>Patients ({users.length})</span>
           </button>
         </div>
 
         {/* TAB 1: Appointments Management */}
         {activeTab === 'appointments' && (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <h2 className="text-xl font-bold text-slate-900">Appointments Schedule</h2>
-                <span className="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full font-semibold">
-                  {filteredAppointments.length} record{filteredAppointments.length !== 1 ? 's' : ''}
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
+            <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">Appointments Schedule</h2>
+                <span className="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full font-semibold">
+                  {filteredAppointments.length}
                 </span>
               </div>
               
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <div className="relative">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+                <div className="relative flex-1">
                   <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
                     placeholder="Search patient, ID, phone..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all w-full sm:w-64"
+                    className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-xl text-base sm:text-sm bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all sm:w-64"
                   />
                 </div>
 
                 <select 
                   value={filter}
                   onChange={(e) => setFilter(e.target.value as any)}
-                  className="px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-700 cursor-pointer"
+                  className="min-h-[40px] px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-700 cursor-pointer"
                 >
                   <option value="All">All Statuses</option>
                   <option value="Pending">Pending</option>
@@ -522,7 +522,95 @@ export function AdminDashboard() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Card List (visible on small screens) */}
+            <div className="block lg:hidden divide-y divide-slate-100">
+              {loading ? (
+                <div className="p-8 text-center text-slate-500">
+                  <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+                  Loading appointments...
+                </div>
+              ) : filteredAppointments.length === 0 ? (
+                <div className="p-8 text-center text-slate-500 text-sm">
+                  No appointments found matching your search.
+                </div>
+              ) : (
+                filteredAppointments.map(apt => {
+                  const patient = getPatient(apt.patientId);
+                  return (
+                    <div key={apt.id} className="p-4 space-y-3 bg-white hover:bg-slate-50/60 transition-colors">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-bold text-xs text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
+                          {apt.id}
+                        </span>
+                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                          apt.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
+                          apt.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' :
+                          apt.status === 'Completed' ? 'bg-blue-100 text-blue-800' :
+                          'bg-rose-100 text-rose-800'
+                        }`}>
+                          {apt.status}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                          <div className="text-[10px] text-slate-400 uppercase font-semibold">Patient</div>
+                          <div className="font-bold text-slate-900 text-sm">{getPatientName(apt.patientId)}</div>
+                          <div className="text-slate-500 text-[11px] truncate">{patient?.phone || patient?.email}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-slate-400 uppercase font-semibold">Service</div>
+                          <div className="font-semibold text-slate-800">{getServiceName(apt.serviceId)}</div>
+                          <div className="text-indigo-600 font-bold">₱ {getServicePrice(apt.serviceId).toFixed(2)}</div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">
+                        <span className="font-semibold">{apt.date}</span>
+                        <span className="flex items-center gap-1 font-semibold text-indigo-700"><Clock size={13} /> {apt.time}</span>
+                      </div>
+
+                      {/* Action buttons on mobile */}
+                      <div className="flex items-center gap-2 pt-1">
+                        {apt.status === 'Pending' && (
+                          <button
+                            onClick={() => handleStatusChange(apt.id, 'Confirmed')}
+                            className="flex-1 min-h-[36px] py-1.5 px-3 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Check size={14} /> Confirm
+                          </button>
+                        )}
+                        {apt.status === 'Confirmed' && (
+                          <button
+                            onClick={() => handleStatusChange(apt.id, 'Completed')}
+                            className="flex-1 min-h-[36px] py-1.5 px-3 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <CheckCircle size={14} /> Complete
+                          </button>
+                        )}
+                        {apt.status !== 'Cancelled' && (
+                          <button
+                            onClick={() => handleStatusChange(apt.id, 'Cancelled')}
+                            className="min-h-[36px] px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 font-semibold text-xs hover:bg-rose-50 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setSelectedAppointment(apt)}
+                          className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-100 flex items-center gap-1 cursor-pointer ml-auto"
+                        >
+                          <Eye size={14} /> View
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
@@ -630,29 +718,29 @@ export function AdminDashboard() {
 
         {/* TAB 2: Optical Services */}
         {activeTab === 'services' && (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-            <div className="flex items-center justify-between mb-6">
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-slate-200 p-4 sm:p-6">
+            <div className="flex items-center justify-between mb-4 sm:mb-6">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">Clinic Optical Services</h2>
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900">Clinic Optical Services</h2>
                 <p className="text-xs text-slate-500">List of services offered by Sarceno-Villareal Optical Clinic</p>
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {services.map((svc) => (
-                <div key={svc.id} className="p-5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:shadow-md transition-all flex flex-col justify-between">
+                <div key={svc.id} className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:shadow-sm transition-all flex flex-col justify-between">
                   <div>
                     <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-bold text-slate-900 text-base">{svc.name}</h3>
-                      <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md">
+                      <h3 className="font-bold text-slate-900 text-sm sm:text-base">{svc.name}</h3>
+                      <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">
                         ₱ {svc.price.toFixed(2)}
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 mb-4">{svc.description}</p>
                   </div>
                   <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
-                    <span className="flex items-center gap-1"><Clock size={13} /> {svc.durationMinutes} minutes</span>
-                    <span className="font-mono text-slate-400">ID: {svc.id}</span>
+                    <span className="flex items-center gap-1"><Clock size={13} /> {svc.durationMinutes} mins</span>
+                    <span className="font-mono text-slate-400 text-[11px]">ID: {svc.id}</span>
                   </div>
                 </div>
               ))}
@@ -662,12 +750,36 @@ export function AdminDashboard() {
 
         {/* TAB 3: Patients Directory */}
         {activeTab === 'patients' && (
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="p-6 border-b border-slate-100">
-              <h2 className="text-xl font-bold text-slate-900">Registered Patients</h2>
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-slate-200 overflow-hidden">
+            <div className="p-4 sm:p-6 border-b border-slate-100">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900">Registered Patients</h2>
               <p className="text-xs text-slate-500">Total registered clinic patient accounts</p>
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Patient Cards */}
+            <div className="block lg:hidden divide-y divide-slate-100">
+              {users.map(u => {
+                const patientApts = appointments.filter(a => a.patientId === u.id);
+                return (
+                  <div key={u.id} className="p-4 space-y-2 bg-white">
+                    <div className="flex items-center justify-between">
+                      <div className="font-bold text-slate-900 text-sm">{u.firstName} {u.lastName}</div>
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">
+                        {patientApts.length} apt{patientApts.length !== 1 ? 's' : ''}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-600 space-y-1">
+                      <div><span className="text-slate-400">Email:</span> {u.email}</div>
+                      <div><span className="text-slate-400">Phone:</span> {u.phone || 'N/A'}</div>
+                      <div><span className="text-slate-400">Address:</span> {u.address || 'N/A'}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Patient Table */}
+            <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
@@ -707,27 +819,27 @@ export function AdminDashboard() {
 
         {/* Appointment Details & Slip Modal */}
         {selectedAppointment && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 sm:p-8 relative">
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-lg w-full p-5 sm:p-8 relative my-auto">
               <button
                 onClick={() => setSelectedAppointment(null)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <X size={20} />
               </button>
 
-              <div className="text-center mb-6">
-                <div className="text-xs font-bold text-indigo-600 uppercase tracking-widest mb-1">
+              <div className="text-center mb-5">
+                <div className="text-[11px] font-bold text-indigo-600 uppercase tracking-widest mb-1">
                   Sarceno-Villareal Optical Clinic
                 </div>
-                <h3 className="text-2xl font-bold text-slate-900">Official Appointment Slip</h3>
+                <h3 className="text-xl sm:text-2xl font-bold text-slate-900">Official Appointment Slip</h3>
                 <p className="text-xs text-slate-500">Poblacion, Tabuc, Mambusao, Capiz</p>
               </div>
 
-              <div className="bg-slate-50 rounded-xl p-5 space-y-3 border border-slate-200 mb-6 text-sm">
+              <div className="bg-slate-50/80 rounded-2xl p-4 sm:p-5 space-y-3 border border-slate-200 mb-5 text-xs sm:text-sm">
                 <div className="flex justify-between border-b border-slate-200 pb-2">
                   <span className="text-slate-500 font-medium">Reference ID:</span>
-                  <span className="font-mono font-bold text-indigo-600">{selectedAppointment.id}</span>
+                  <span className="font-mono font-bold text-indigo-700">{selectedAppointment.id}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-500 font-medium">Status:</span>
@@ -760,7 +872,7 @@ export function AdminDashboard() {
                     <>
                       <div className="flex justify-between">
                         <span className="text-slate-500 font-medium">Email:</span>
-                        <span className="text-slate-900">{patient?.email || 'N/A'}</span>
+                        <span className="text-slate-900 truncate max-w-[200px]">{patient?.email || 'N/A'}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-slate-500 font-medium">Phone:</span>
@@ -772,24 +884,24 @@ export function AdminDashboard() {
                 {selectedAppointment.additionalNotes && (
                   <div className="pt-2 border-t border-slate-200">
                     <span className="text-slate-500 font-medium block mb-1">Patient Notes:</span>
-                    <p className="text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">
+                    <p className="text-xs text-slate-700 bg-white p-2.5 rounded-xl border border-slate-200">
                       {selectedAppointment.additionalNotes}
                     </p>
                   </div>
                 )}
               </div>
 
-              <div className="flex gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => window.print()}
-                  className="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                  className="min-h-[44px] py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   <Printer size={16} />
                   <span>Print Slip</span>
                 </button>
                 <button
                   onClick={() => setSelectedAppointment(null)}
-                  className="px-4 py-2.5 border border-slate-200 text-slate-700 rounded-xl font-medium hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="min-h-[44px] py-2.5 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-center"
                 >
                   Close
                 </button>
