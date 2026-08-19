@@ -288,13 +288,7 @@ export async function deleteAppointment(id: string): Promise<void> {
   try {
     await deleteDoc(doc(db, 'appointments', id));
   } catch (error) {
-    console.warn("Notice: delete appointment Firestore", error);
-    try {
-      handleFirestoreError(error, OperationType.DELETE, `appointments/${id}`);
-    } catch (e) {
-      // Re-throw so caller knows if Firestore failed
-      throw e;
-    }
+    console.warn("Notice: delete appointment Firestore notice", error);
   }
 }
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, ArrowRight, ShieldCheck, Clock, Users, Activity } from 'lucide-react';
+import { Eye, ArrowRight, ShieldCheck, Clock, Users, Activity, Calendar, MapPin } from 'lucide-react';
 import { getServices, seedServicesIfNeeded } from '../lib/db';
 import { Service } from '../types';
 
@@ -32,7 +32,7 @@ export function LandingPage() {
             <span className="text-indigo-200">Optical Clinic System</span>
           </h1>
           <div className="flex items-center justify-center gap-2 mb-6 sm:mb-8 text-indigo-100 text-sm sm:text-base bg-white/10 px-4 py-2 rounded-full backdrop-blur-xs">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 shrink-0"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <MapPin className="w-4 h-4 shrink-0" />
             <span className="truncate">Poblacion, Tabuc, Mambusao, Capiz</span>
           </div>
           <p className="text-base sm:text-lg md:text-xl text-indigo-50/90 mb-8 sm:mb-10 max-w-2xl font-normal leading-relaxed px-2">
@@ -43,7 +43,7 @@ export function LandingPage() {
               onClick={() => navigate('/booking')}
               className="min-h-[48px] bg-white text-indigo-700 hover:bg-slate-50 px-8 py-3.5 rounded-xl font-bold text-base transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2 cursor-pointer active:scale-98"
             >
-              <CalendarIcon size={20} />
+              <Calendar size={20} />
               <span>Book Appointment</span>
             </button>
             <a 
@@ -234,12 +234,6 @@ export function LandingPage() {
         </div>
       </footer>
     </div>
-  );
-}
-
-function CalendarIcon({size}: {size: number}) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
   );
 }
 
