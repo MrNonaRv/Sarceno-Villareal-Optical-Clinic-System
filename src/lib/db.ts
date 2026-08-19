@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
 import { db, auth } from './firebase';
 import { Service, User, Appointment, AppointmentStatus } from '../types';
 
@@ -163,12 +163,63 @@ export function subscribeToPatientAppointments(patientId: string, callback: (app
   });
 }
 
+export const DAILY_CAPACITY_LIMIT = 6;
+
+export const STANDARD_TIME_SLOTS = [
+  "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM", 
+  "11:00 AM", "11:30 AM", "01:00 PM", "01:30 PM", 
+  "02:00 PM", "02:30 PM", "03:00 PM", "03:30 PM", "04:00 PM"
+];
+
+export function getActiveAppointmentsForDate(appointments: Appointment[], date: string): Appointment[] {
+  return appointments.filter(a => a.date === date && a.status !== 'Cancelled');
+}
+
+export function getBookedTimeSlotsForDate(appointments: Appointment[], date: string): string[] {
+  const active = getActiveAppointmentsForDate(appointments, date);
+  return active.map(a => a.time);
+}
+
+export function getDateAvailability(appointments: Appointment[], date: string) {
+  const active = getActiveAppointmentsForDate(appointments, date);
+  const bookedCount = active.length;
+  const remainingSlots = Math.max(0, DAILY_CAPACITY_LIMIT - bookedCount);
+  const isFullyBooked = bookedCount >= DAILY_CAPACITY_LIMIT;
+  const bookedSlots = active.map(a => a.time);
+  
+  return {
+    bookedCount,
+    maxCapacity: DAILY_CAPACITY_LIMIT,
+    remainingSlots,
+    isFullyBooked,
+    hasSlots: remainingSlots > 0,
+    bookedSlots
+  };
+}
+
 export async function getAppointmentsByPatient(patientId: string): Promise<Appointment[]> {
   const all = await getAppointments();
   return all.filter(a => a.patientId === patientId).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function addAppointment(appointment: Omit<Appointment, 'id' | 'createdAt' | 'status'>): Promise<Appointment> {
+  // Validation: Check current appointments for capacity & time slot conflicts
+  const currentAppointments = await getAppointments();
+  const activeOnDate = getActiveAppointmentsForDate(currentAppointments, appointment.date);
+
+  // 1. Strict daily capacity limit check (maximum 6 clients per day)
+  if (activeOnDate.length >= DAILY_CAPACITY_LIMIT) {
+    throw new Error(`Date ${appointment.date} is fully booked (daily capacity of ${DAILY_CAPACITY_LIMIT} clients reached). Please select another date.`);
+  }
+
+  // 2. Prevent double booking on the same time slot
+  const isSlotTaken = activeOnDate.some(
+    a => a.time.trim().toLowerCase() === appointment.time.trim().toLowerCase()
+  );
+  if (isSlotTaken) {
+    throw new Error(`The ${appointment.time} time slot on ${appointment.date} has already been booked. Please choose another time slot.`);
+  }
+
   const timestamp = Date.now();
   const id = `APT-${Math.floor(Math.random() * 90000) + 10000}`;
   const newAppointment: Appointment = {
@@ -219,4 +270,35 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
   } catch (error) {
     console.warn("Notice: update appointment status Firestore", error);
   }
+}
+
+export async function deleteAppointment(id: string): Promise<void> {
+  // Update local cache first
+  try {
+    const existingRaw = localStorage.getItem('sv_optical_appointments_local');
+    if (existingRaw) {
+      const existingList: Appointment[] = JSON.parse(existingRaw);
+      const updated = existingList.filter(a => a.id !== id);
+      localStorage.setItem('sv_optical_appointments_local', JSON.stringify(updated));
+    }
+  } catch (e) {
+    console.warn("Notice: local storage appointment deletion", e);
+  }
+
+  try {
+    await deleteDoc(doc(db, 'appointments', id));
+  } catch (error) {
+    console.warn("Notice: delete appointment Firestore", error);
+    try {
+      handleFirestoreError(error, OperationType.DELETE, `appointments/${id}`);
+    } catch (e) {
+      // Re-throw so caller knows if Firestore failed
+      throw e;
+    }
+  }
+}
+
+export async function deleteCompletedAppointments(ids: string[]): Promise<void> {
+  const promises = ids.map(id => deleteAppointment(id));
+  await Promise.all(promises);
 }

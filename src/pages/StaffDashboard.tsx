@@ -2,7 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, Clock, CheckCircle, XCircle, Search, RefreshCw, Printer, Eye, Phone, Mail, User as UserIcon, Check, X, FileText } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { getAppointments, getUsers, getServices, updateAppointmentStatus, seedServicesIfNeeded } from '../lib/db';
+import { 
+  getAppointments, 
+  getUsers, 
+  getServices, 
+  updateAppointmentStatus, 
+  seedServicesIfNeeded,
+  subscribeToAppointments,
+  getDateAvailability,
+  DAILY_CAPACITY_LIMIT
+} from '../lib/db';
 import { Appointment, User, Service, AppointmentStatus } from '../types';
 
 export function StaffDashboard() {
@@ -22,6 +31,10 @@ export function StaffDashboard() {
       return;
     }
     loadData();
+    const unsubscribe = subscribeToAppointments((liveApts) => {
+      setAppointments(liveApts);
+    });
+    return () => unsubscribe();
   }, [user, navigate]);
 
   const loadData = async () => {
@@ -231,8 +244,22 @@ export function StaffDashboard() {
                           <div className="font-medium text-xs text-slate-800">{getServiceName(apt.serviceId)}</div>
                         </td>
                         <td className="p-4 text-slate-700">
-                          <div className="font-semibold text-slate-900">{apt.date}</div>
-                          <div className="text-xs text-slate-500 flex items-center gap-1"><Clock size={12}/> {apt.time}</div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-slate-900">{apt.date}</span>
+                            {(() => {
+                              const dateAvail = getDateAvailability(appointments, apt.date);
+                              return (
+                                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                  dateAvail.isFullyBooked
+                                    ? 'bg-rose-100 text-rose-800'
+                                    : 'bg-emerald-100 text-emerald-800'
+                                }`}>
+                                  {dateAvail.bookedCount}/{DAILY_CAPACITY_LIMIT} {dateAvail.isFullyBooked ? 'FULL' : 'booked'}
+                                </span>
+                              );
+                            })()}
+                          </div>
+                          <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5"><Clock size={12}/> {apt.time}</div>
                         </td>
                         <td className="p-4">
                            <span className={`inline-flex text-xs font-semibold px-2.5 py-1 rounded-md ${

@@ -25,7 +25,9 @@ import {
   FileText,
   AlertTriangle,
   ChevronRight,
-  Plus
+  Plus,
+  Trash2,
+  Trash
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { 
@@ -33,10 +35,16 @@ import {
   getUsers, 
   getServices, 
   updateAppointmentStatus, 
+  deleteAppointment,
+  deleteCompletedAppointments,
   seedServicesIfNeeded,
-  subscribeToAppointments 
+  subscribeToAppointments,
+  DAILY_CAPACITY_LIMIT,
+  getDateAvailability,
+  STANDARD_TIME_SLOTS
 } from '../lib/db';
 import { Appointment, User, Service, AppointmentStatus } from '../types';
+import { CalendarPicker } from '../components/CalendarPicker';
 
 export function AdminDashboard() {
   const { user, isAdmin, login, loginWithGoogle, logout } = useAuth();
@@ -54,11 +62,23 @@ export function AdminDashboard() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [services, setServices] = useState<Service[]>([]);
-  const [activeTab, setActiveTab] = useState<'appointments' | 'services' | 'patients'>('appointments');
+  const [activeTab, setActiveTab] = useState<'appointments' | 'schedule' | 'services' | 'patients'>('appointments');
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedCalendarTime, setSelectedCalendarTime] = useState('');
   const [filter, setFilter] = useState<'All' | AppointmentStatus>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
+  const [appointmentToDelete, setAppointmentToDelete] = useState<Appointment | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
+  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
 
   // If user is admin/staff, load data and subscribe to real-time updates
   useEffect(() => {
@@ -161,6 +181,49 @@ export function AdminDashboard() {
       }
     } catch (err) {
       alert("Failed to update appointment status.");
+    }
+  };
+
+  const handleDeleteCompletedAppointment = async (apt: Appointment) => {
+    if (apt.status !== 'Completed') {
+      alert("Only records marked as 'Completed' can be deleted from the system.");
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      await deleteAppointment(apt.id);
+      setAppointments(prev => prev.filter(a => a.id !== apt.id));
+      if (selectedAppointment?.id === apt.id) {
+        setSelectedAppointment(null);
+      }
+      setAppointmentToDelete(null);
+      showToast(`Completed record ${apt.id} (${getPatientName(apt.patientId)}) was successfully removed.`);
+    } catch (err) {
+      console.error("Failed to delete appointment", err);
+      alert("Failed to delete appointment from the system. Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleBatchDeleteCompleted = async () => {
+    const completedList = appointments.filter(a => a.status === 'Completed');
+    if (completedList.length === 0) return;
+
+    setIsBatchDeleting(true);
+    try {
+      await deleteCompletedAppointments(completedList.map(a => a.id));
+      setAppointments(prev => prev.filter(a => a.status !== 'Completed'));
+      if (selectedAppointment && selectedAppointment.status === 'Completed') {
+        setSelectedAppointment(null);
+      }
+      setShowBatchDeleteModal(false);
+      showToast(`Successfully cleared ${completedList.length} completed appointment record(s) from active view.`);
+    } catch (err) {
+      console.error("Failed to clear completed appointments", err);
+      alert("Failed to delete completed appointments.");
+    } finally {
+      setIsBatchDeleting(false);
     }
   };
 
@@ -462,6 +525,17 @@ export function AdminDashboard() {
             <span>Appointments ({appointments.length})</span>
           </button>
           <button
+            onClick={() => setActiveTab('schedule')}
+            className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+              activeTab === 'schedule'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
+            }`}
+          >
+            <Clock size={16} />
+            <span>Capacity Calendar</span>
+          </button>
+          <button
             onClick={() => setActiveTab('services')}
             className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
               activeTab === 'services'
@@ -519,6 +593,17 @@ export function AdminDashboard() {
                   <option value="Completed">Completed</option>
                   <option value="Cancelled">Cancelled</option>
                 </select>
+
+                {stats.completed > 0 && (
+                  <button
+                    onClick={() => setShowBatchDeleteModal(true)}
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    title="Remove all finished/completed records to declutter the dashboard"
+                  >
+                    <Trash2 size={15} />
+                    <span>Clear All Completed ({stats.completed})</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -565,13 +650,27 @@ export function AdminDashboard() {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">
-                        <span className="font-semibold">{apt.date}</span>
-                        <span className="flex items-center gap-1 font-semibold text-indigo-700"><Clock size={13} /> {apt.time}</span>
-                      </div>
+                      {(() => {
+                        const dateAvail = getDateAvailability(appointments, apt.date);
+                        return (
+                          <div className="flex items-center justify-between text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold">{apt.date}</span>
+                              <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                dateAvail.isFullyBooked
+                                  ? 'bg-rose-100 text-rose-800'
+                                  : 'bg-emerald-100 text-emerald-800'
+                              }`}>
+                                {dateAvail.bookedCount}/{DAILY_CAPACITY_LIMIT} {dateAvail.isFullyBooked ? 'FULL' : 'booked'}
+                              </span>
+                            </div>
+                            <span className="flex items-center gap-1 font-semibold text-indigo-700"><Clock size={13} /> {apt.time}</span>
+                          </div>
+                        );
+                      })()}
 
                       {/* Action buttons on mobile */}
-                      <div className="flex items-center gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
                         {apt.status === 'Pending' && (
                           <button
                             onClick={() => handleStatusChange(apt.id, 'Confirmed')}
@@ -588,7 +687,16 @@ export function AdminDashboard() {
                             <CheckCircle size={14} /> Complete
                           </button>
                         )}
-                        {apt.status !== 'Cancelled' && (
+                        {apt.status === 'Completed' && (
+                          <button
+                            onClick={() => setAppointmentToDelete(apt)}
+                            className="flex-1 min-h-[36px] py-1.5 px-3 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                            title="Delete Completed Record"
+                          >
+                            <Trash2 size={14} /> Delete Record
+                          </button>
+                        )}
+                        {apt.status !== 'Cancelled' && apt.status !== 'Completed' && (
                           <button
                             onClick={() => handleStatusChange(apt.id, 'Cancelled')}
                             className="min-h-[36px] px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 font-semibold text-xs hover:bg-rose-50 cursor-pointer"
@@ -653,8 +761,22 @@ export function AdminDashboard() {
                             <div className="text-[11px] text-slate-500">₱ {getServicePrice(apt.serviceId).toFixed(2)}</div>
                           </td>
                           <td className="p-4 text-slate-700">
-                            <div className="font-semibold text-slate-900">{apt.date}</div>
-                            <div className="text-xs text-slate-500 flex items-center gap-1"><Clock size={12}/> {apt.time}</div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold text-slate-900">{apt.date}</span>
+                              {(() => {
+                                const dateAvail = getDateAvailability(appointments, apt.date);
+                                return (
+                                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                    dateAvail.isFullyBooked
+                                      ? 'bg-rose-100 text-rose-800'
+                                      : 'bg-emerald-100 text-emerald-800'
+                                  }`}>
+                                    {dateAvail.bookedCount}/{DAILY_CAPACITY_LIMIT} {dateAvail.isFullyBooked ? 'FULL' : 'booked'}
+                                  </span>
+                                );
+                              })()}
+                            </div>
+                            <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5"><Clock size={12}/> {apt.time}</div>
                           </td>
                           <td className="p-4">
                             <span className={`inline-flex text-xs font-semibold px-2.5 py-1 rounded-md ${
@@ -688,7 +810,17 @@ export function AdminDashboard() {
                                   <span>Complete</span>
                                 </button>
                               )}
-                              {apt.status !== 'Cancelled' && (
+                              {apt.status === 'Completed' && (
+                                <button
+                                  onClick={() => setAppointmentToDelete(apt)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 transition-colors cursor-pointer text-xs font-bold flex items-center gap-1"
+                                  title="Delete Completed Record"
+                                >
+                                  <Trash2 size={14} />
+                                  <span>Delete</span>
+                                </button>
+                              )}
+                              {apt.status !== 'Cancelled' && apt.status !== 'Completed' && (
                                 <button
                                   onClick={() => handleStatusChange(apt.id, 'Cancelled')}
                                   className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
@@ -716,7 +848,178 @@ export function AdminDashboard() {
           </div>
         )}
 
-        {/* TAB 2: Optical Services */}
+        {/* TAB 2: Clinic Capacity & Schedule Calendar */}
+        {activeTab === 'schedule' && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-slate-200 p-4 sm:p-6">
+              <div className="mb-6">
+                <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                  <Calendar className="text-indigo-600" size={20} />
+                  Clinic Capacity Calendar
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Real-time visual capacity calendar enforcing the strict {DAILY_CAPACITY_LIMIT} clients/day limit
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Calendar View */}
+                <div className="lg:col-span-7">
+                  <CalendarPicker
+                    selectedDate={selectedCalendarDate}
+                    selectedTime={selectedCalendarTime}
+                    onSelectDate={(d) => {
+                      setSelectedCalendarDate(d);
+                      setSelectedCalendarTime('');
+                    }}
+                    onSelectTime={(t) => setSelectedCalendarTime(t)}
+                    appointments={appointments}
+                  />
+                </div>
+
+                {/* Day Schedule Details */}
+                <div className="lg:col-span-5 space-y-4">
+                  {(() => {
+                    const dayAvail = getDateAvailability(appointments, selectedCalendarDate);
+                    const dayAppointments = appointments.filter(
+                      a => a.date === selectedCalendarDate && a.status !== 'Cancelled'
+                    );
+
+                    return (
+                      <div className="bg-slate-50/80 rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+                        <div className="border-b border-slate-200 pb-3">
+                          <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                            Daily Schedule Roster
+                          </div>
+                          <div className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
+                            {new Date(`${selectedCalendarDate}T00:00:00`).toLocaleDateString('en-US', {
+                              weekday: 'long',
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric'
+                            })}
+                          </div>
+                          <div className="mt-2 flex items-center justify-between">
+                            <span className="text-xs font-semibold text-slate-600">Daily Capacity:</span>
+                            <span className={`text-xs font-extrabold px-2.5 py-0.5 rounded-full ${
+                              dayAvail.isFullyBooked
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-emerald-100 text-emerald-800'
+                            }`}>
+                              {dayAvail.bookedCount} / {DAILY_CAPACITY_LIMIT} Clients Booked
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Appointments on this day */}
+                        <div>
+                          <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Booked Clients ({dayAppointments.length})
+                          </div>
+                          {dayAppointments.length === 0 ? (
+                            <div className="p-4 bg-white rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                              No active bookings on this date. All {DAILY_CAPACITY_LIMIT} slots are open.
+                            </div>
+                          ) : (
+                            <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                              {dayAppointments.map(apt => {
+                                return (
+                                  <div key={apt.id} className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                      <span className="font-mono font-bold text-xs text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">
+                                        {apt.time}
+                                      </span>
+                                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                                        apt.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
+                                        apt.status === 'Confirmed' ? 'bg-emerald-100 text-emerald-800' :
+                                        'bg-blue-100 text-blue-800'
+                                      }`}>
+                                        {apt.status}
+                                      </span>
+                                    </div>
+                                    <div className="font-bold text-slate-900 text-xs">
+                                      {getPatientName(apt.patientId)}
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 flex items-center justify-between">
+                                      <span>{getServiceName(apt.serviceId)}</span>
+                                      <span className="font-bold text-slate-700">₱{getServicePrice(apt.serviceId).toFixed(2)}</span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
+                                      {apt.status === 'Pending' && (
+                                        <button
+                                          onClick={() => handleStatusChange(apt.id, 'Confirmed')}
+                                          className="text-[10px] font-bold px-2 py-1 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 cursor-pointer"
+                                        >
+                                          Confirm
+                                        </button>
+                                      )}
+                                      {apt.status === 'Confirmed' && (
+                                        <button
+                                          onClick={() => handleStatusChange(apt.id, 'Completed')}
+                                          className="text-[10px] font-bold px-2 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer"
+                                        >
+                                          Complete
+                                        </button>
+                                      )}
+                                      {apt.status === 'Completed' && (
+                                        <button
+                                          onClick={() => setAppointmentToDelete(apt)}
+                                          className="text-[10px] font-bold px-2 py-1 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white rounded-md border border-rose-200 cursor-pointer flex items-center gap-1"
+                                          title="Delete Completed Record"
+                                        >
+                                          <Trash2 size={11} /> Delete
+                                        </button>
+                                      )}
+                                      <button
+                                        onClick={() => setSelectedAppointment(apt)}
+                                        className="text-[10px] font-semibold px-2 py-1 bg-slate-100 text-slate-700 rounded-md hover:bg-slate-200 cursor-pointer ml-auto"
+                                      >
+                                        View Slip
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Open Time Slots summary */}
+                        <div>
+                          <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                            Available Open Slots ({dayAvail.remainingSlots})
+                          </div>
+                          {dayAvail.isFullyBooked ? (
+                            <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-semibold text-center">
+                              No slots remaining for this date. Daily limit of {DAILY_CAPACITY_LIMIT} reached.
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {STANDARD_TIME_SLOTS.map(slot => {
+                                const isTaken = dayAvail.bookedSlots.includes(slot);
+                                if (isTaken) return null;
+                                return (
+                                  <span 
+                                    key={slot}
+                                    className="text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-1 rounded-md"
+                                  >
+                                    {slot}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: Optical Services */}
         {activeTab === 'services' && (
           <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-slate-200 p-4 sm:p-6">
             <div className="flex items-center justify-between mb-4 sm:mb-6">
@@ -891,22 +1194,185 @@ export function AdminDashboard() {
                 )}
               </div>
 
+              <div className="space-y-2.5">
+                {selectedAppointment.status === 'Completed' && (
+                  <button
+                    onClick={() => {
+                      const apt = selectedAppointment;
+                      setSelectedAppointment(null);
+                      setAppointmentToDelete(apt);
+                    }}
+                    className="w-full min-h-[44px] py-2.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Trash2 size={16} />
+                    <span>Delete Completed Record from System</span>
+                  </button>
+                )}
+
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => window.print()}
+                    className="min-h-[44px] py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  >
+                    <Printer size={16} />
+                    <span>Print Slip</span>
+                  </button>
+                  <button
+                    onClick={() => setSelectedAppointment(null)}
+                    className="min-h-[44px] py-2.5 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-center"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Delete Single Completed Record Confirmation Modal */}
+        {appointmentToDelete && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-md w-full p-5 sm:p-6 relative my-auto border border-slate-100">
+              <div className="flex items-center gap-3.5 mb-4">
+                <div className="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
+                  <Trash2 size={22} />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900">Delete Completed Record</h3>
+                  <p className="text-xs text-slate-500">Remove completed record from the active database</p>
+                </div>
+              </div>
+
+              <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 mb-4 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Reference ID:</span>
+                  <span className="font-mono font-bold text-slate-900">{appointmentToDelete.id}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Patient:</span>
+                  <span className="font-bold text-slate-900">{getPatientName(appointmentToDelete.patientId)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Service:</span>
+                  <span className="font-semibold text-slate-800">{getServiceName(appointmentToDelete.serviceId)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500 font-medium">Scheduled Date:</span>
+                  <span className="font-semibold text-slate-800">{appointmentToDelete.date} at {appointmentToDelete.time}</span>
+                </div>
+                <div className="flex justify-between border-t border-slate-200 pt-2 mt-2">
+                  <span className="text-slate-500 font-medium">Status:</span>
+                  <span className="font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">Completed</span>
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+                Are you sure you want to permanently delete this completed appointment? This action will remove the record from the dashboard roster and cannot be undone.
+              </p>
+
               <div className="grid grid-cols-2 gap-3">
                 <button
-                  onClick={() => window.print()}
-                  className="min-h-[44px] py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => setAppointmentToDelete(null)}
+                  className="min-h-[44px] px-4 py-2.5 border border-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  <Printer size={16} />
-                  <span>Print Slip</span>
+                  Cancel
                 </button>
                 <button
-                  onClick={() => setSelectedAppointment(null)}
-                  className="min-h-[44px] py-2.5 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-center"
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => handleDeleteCompletedAppointment(appointmentToDelete)}
+                  className="min-h-[44px] px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs sm:text-sm transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  Close
+                  {isDeleting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      <span>Deleting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={16} />
+                      <span>Delete Record</span>
+                    </>
+                  )}
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Clear All Completed Records Batch Confirmation Modal */}
+        {showBatchDeleteModal && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-md w-full p-5 sm:p-6 relative my-auto border border-slate-100">
+              <div className="flex items-center gap-3.5 mb-4">
+                <div className="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
+                  <Trash2 size={22} />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900">Clear All Completed Records</h3>
+                  <p className="text-xs text-slate-500">Declutter dashboard finished transactions</p>
+                </div>
+              </div>
+
+              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 mb-4">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-900 mb-1">
+                  <AlertTriangle size={15} className="text-amber-600 shrink-0" />
+                  <span>Batch Record Deletion</span>
+                </div>
+                <p className="text-xs text-amber-800 leading-relaxed">
+                  You are about to remove <span className="font-extrabold text-amber-950">{stats.completed}</span> completed appointment record(s) from the system.
+                </p>
+              </div>
+
+              <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+                This will permanently clear all finished tasks from the active dashboard view. Active, pending, and confirmed appointments will remain untouched.
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={isBatchDeleting}
+                  onClick={() => setShowBatchDeleteModal(false)}
+                  className="min-h-[44px] px-4 py-2.5 border border-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isBatchDeleting}
+                  onClick={handleBatchDeleteCompleted}
+                  className="min-h-[44px] px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs sm:text-sm transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isBatchDeleting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      <span>Clearing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={16} />
+                      <span>Clear {stats.completed} Records</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Global Toast Notification */}
+        {toastMessage && (
+          <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 text-xs sm:text-sm">
+            <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></div>
+            <span className="font-medium">{toastMessage}</span>
+            <button 
+              onClick={() => setToastMessage(null)} 
+              className="text-slate-400 hover:text-white ml-2 p-1 cursor-pointer"
+            >
+              <X size={14} />
+            </button>
           </div>
         )}
 

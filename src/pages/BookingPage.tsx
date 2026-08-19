@@ -1,24 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Calendar, User, Mail, Clock, CheckCircle2, Copy, Check, Printer, PlusCircle } from 'lucide-react';
+import { Calendar, User, Mail, Clock, CheckCircle2, Copy, Check, Printer, PlusCircle, AlertCircle, Sparkles } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { getServices, addAppointment } from '../lib/db';
+import { getServices, addAppointment, getAppointments, subscribeToAppointments, getDateAvailability } from '../lib/db';
 import { Appointment, Service } from '../types';
+import { CalendarPicker } from '../components/CalendarPicker';
 
 export function BookingPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [services, setServices] = useState<Service[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+
+  const todayStr = new Date().toISOString().split('T')[0];
 
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
     serviceId: '',
-    date: '',
+    date: todayStr,
     time: '',
     notes: ''
   });
@@ -28,16 +32,26 @@ export function BookingPage() {
 
   useEffect(() => {
     async function load() {
-      const s = await getServices();
+      const [s, apts] = await Promise.all([
+        getServices(),
+        getAppointments()
+      ]);
       setServices(s);
+      setAppointments(apts);
       
       const paramServiceId = searchParams.get('serviceId');
       if (paramServiceId && s.some(svc => svc.id === paramServiceId)) {
         setFormData(prev => ({ ...prev, serviceId: paramServiceId }));
+      } else if (s.length > 0) {
+        setFormData(prev => ({ ...prev, serviceId: s[0].id }));
       }
     }
     load();
-    
+
+    const unsubscribe = subscribeToAppointments((liveApts) => {
+      setAppointments(liveApts);
+    });
+
     if (user) {
       setFormData(prev => ({
         ...prev,
@@ -45,17 +59,24 @@ export function BookingPage() {
         email: user.email
       }));
     } else {
-      // For a real app, require login. Let's redirect to login if not logged in.
       navigate('/login');
     }
+
+    return () => unsubscribe();
   }, [user, navigate, searchParams]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
+  const handleSelectDate = (d: string) => {
+    setFormData(prev => ({ ...prev, date: d }));
+    setError('');
+  };
+
   const handleSelectTime = (t: string) => {
     setFormData(prev => ({ ...prev, time: t }));
+    setError('');
   };
 
   const handleCopyReference = () => {
@@ -76,10 +97,11 @@ export function BookingPage() {
     setFormData(prev => ({
       ...prev,
       serviceId: services[0]?.id || '',
-      date: '',
+      date: todayStr,
       time: '',
       notes: ''
     }));
+    setError('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -88,8 +110,30 @@ export function BookingPage() {
       setError("You must be logged in to book an appointment.");
       return;
     }
+    if (!formData.serviceId) {
+      setError("Please select an optical service.");
+      return;
+    }
+    if (!formData.date) {
+      setError("Please choose a date on the calendar.");
+      return;
+    }
+
+    // Client-side instant capacity verification
+    const availability = getDateAvailability(appointments, formData.date);
+    if (availability.isFullyBooked) {
+      setError(`Date ${formData.date} has already reached the maximum capacity of 6 clients. Please select another date.`);
+      return;
+    }
+
     if (!formData.time) {
-      setError("Please select a preferred appointment time slot.");
+      setError("Please select an available time slot for your chosen date.");
+      return;
+    }
+
+    // Client-side instant slot conflict verification
+    if (availability.bookedSlots.includes(formData.time)) {
+      setError(`The ${formData.time} time slot on ${formData.date} has already been taken. Please choose another time slot.`);
       return;
     }
     
@@ -115,15 +159,6 @@ export function BookingPage() {
   };
 
   const selectedService = services.find(s => s.id === formData.serviceId);
-
-  // Generate available time slots
-  const timeSlots = [
-    "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM", 
-    "11:00 AM", "11:30 AM", "01:00 PM", "01:30 PM", 
-    "02:00 PM", "02:30 PM", "03:00 PM", "03:30 PM", "04:00 PM"
-  ];
-
-  const todayStr = new Date().toISOString().split('T')[0];
 
   if (isSuccess && createdAppointment) {
     return (
@@ -295,47 +330,15 @@ export function BookingPage() {
                 )}
               </div>
 
+              {/* Dynamic Interactive Color-Coded Calendar & Time Slot Selector */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Preferred Date *</label>
-                <input 
-                  type="date" 
-                  name="date"
-                  min={todayStr}
-                  required
-                  value={formData.date}
-                  onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-base sm:text-sm"
+                <CalendarPicker
+                  selectedDate={formData.date}
+                  selectedTime={formData.time}
+                  onSelectDate={handleSelectDate}
+                  onSelectTime={handleSelectTime}
+                  appointments={appointments}
                 />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">Preferred Time Slot *</label>
-                  {formData.time && (
-                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
-                      Selected: {formData.time}
-                    </span>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5">
-                  {timeSlots.map(t => {
-                    const isSelected = formData.time === t;
-                    return (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => handleSelectTime(t)}
-                        className={`min-h-[44px] py-2 px-2.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer text-center flex items-center justify-center active:scale-95 ${
-                          isSelected
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs ring-2 ring-indigo-200 font-bold'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50'
-                        }`}
-                      >
-                        {t}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
               
               <div>
