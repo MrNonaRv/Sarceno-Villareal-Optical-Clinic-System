@@ -27,7 +27,8 @@ import {
   ChevronRight,
   Plus,
   Trash2,
-  Trash
+  Trash,
+  BarChart3
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { 
@@ -45,6 +46,7 @@ import {
 } from '../lib/db';
 import { Appointment, User, Service, AppointmentStatus } from '../types';
 import { CalendarPicker } from '../components/CalendarPicker';
+import { ReportsAndAnalytics } from '../components/ReportsAndAnalytics';
 
 export function AdminDashboard() {
   const { user, isAdmin, login, loginWithGoogle, logout } = useAuth();
@@ -62,7 +64,7 @@ export function AdminDashboard() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [services, setServices] = useState<Service[]>([]);
-  const [activeTab, setActiveTab] = useState<'appointments' | 'schedule' | 'services' | 'patients'>('appointments');
+  const [activeTab, setActiveTab] = useState<'appointments' | 'reports' | 'schedule' | 'services' | 'patients'>('appointments');
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedCalendarTime, setSelectedCalendarTime] = useState('');
   const [filter, setFilter] = useState<'All' | AppointmentStatus>('All');
@@ -498,9 +500,17 @@ export function AdminDashboard() {
             onClick={() => { setActiveTab('appointments'); setFilter('Completed'); }}
             isActive={activeTab === 'appointments' && filter === 'Completed'}
           />
-          <div className="bg-white rounded-2xl shadow-xs border border-slate-200 p-4 sm:p-5 flex flex-col justify-between h-24 sm:h-28 col-span-2 sm:col-span-1">
-            <div className="flex justify-between items-start">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Est. Revenue</span>
+          <button
+            onClick={() => setActiveTab('reports')}
+            className={`rounded-2xl shadow-xs border p-4 sm:p-5 flex flex-col justify-between h-24 sm:h-28 col-span-2 sm:col-span-1 text-left transition-all cursor-pointer ${
+              activeTab === 'reports'
+                ? 'bg-indigo-50 border-indigo-400 ring-2 ring-indigo-200'
+                : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-md'
+            }`}
+            title="View Weekly & Monthly Financial Reports"
+          >
+            <div className="flex justify-between items-start w-full">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Est. Revenue</span>
               <div className="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg">
                 <DollarSign size={16} />
               </div>
@@ -508,7 +518,7 @@ export function AdminDashboard() {
             <div className="text-xl sm:text-2xl font-black text-slate-900">
               ₱ {stats.totalRevenue.toLocaleString()}
             </div>
-          </div>
+          </button>
         </div>
 
         {/* Tab Navigation - Horizontal Scroll on Phones */}
@@ -523,6 +533,17 @@ export function AdminDashboard() {
           >
             <Calendar size={16} />
             <span>Appointments ({appointments.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('reports')}
+            className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+              activeTab === 'reports'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
+            }`}
+          >
+            <BarChart3 size={16} />
+            <span>Records & Reports</span>
           </button>
           <button
             onClick={() => setActiveTab('schedule')}
@@ -846,6 +867,17 @@ export function AdminDashboard() {
               </table>
             </div>
           </div>
+        )}
+
+        {/* TAB: Records & Reports Analytics (Weekly & Monthly) */}
+        {activeTab === 'reports' && (
+          <ReportsAndAnalytics
+            appointments={appointments}
+            services={services}
+            users={users}
+            onSelectAppointment={setSelectedAppointment}
+            onStatusChange={handleStatusChange}
+          />
         )}
 
         {/* TAB 2: Clinic Capacity & Schedule Calendar */}

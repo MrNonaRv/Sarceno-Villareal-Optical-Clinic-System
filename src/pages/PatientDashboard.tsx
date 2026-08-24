@@ -1,6 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, Clock, Phone, Mail, User as UserIcon, Plus, Copy, Check, Printer, RefreshCw, X, AlertCircle } from 'lucide-react';
+import { 
+  Calendar, 
+  Clock, 
+  Phone, 
+  User as UserIcon, 
+  Plus, 
+  Copy, 
+  Check, 
+  Printer, 
+  RefreshCw, 
+  X, 
+  ChevronLeft, 
+  ChevronRight, 
+  TrendingUp, 
+  DollarSign, 
+  CheckCircle2,
+  CalendarRange
+} from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { 
   getAppointmentsByPatient, 
@@ -9,6 +26,8 @@ import {
   subscribeToPatientAppointments 
 } from '../lib/db';
 import { Appointment, Service, AppointmentStatus } from '../types';
+import { getWeeklyRange, getMonthlyRange, isDateInRange } from '../lib/reportingUtils';
+import { addWeeks, subWeeks, addMonths, subMonths } from 'date-fns';
 
 export function PatientDashboard() {
   const { user } = useAuth();
@@ -17,8 +36,40 @@ export function PatientDashboard() {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'All' | AppointmentStatus>('All');
+  const [timeframeMode, setTimeframeMode] = useState<'all' | 'weekly' | 'monthly'>('all');
+  const [anchorDate, setAnchorDate] = useState<Date>(new Date());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
+
+  const activeRange = useMemo(() => {
+    if (timeframeMode === 'weekly') {
+      return getWeeklyRange(anchorDate);
+    }
+    if (timeframeMode === 'monthly') {
+      return getMonthlyRange(anchorDate);
+    }
+    return null;
+  }, [timeframeMode, anchorDate]);
+
+  const handlePrevTimeframe = () => {
+    if (timeframeMode === 'weekly') {
+      setAnchorDate(prev => subWeeks(prev, 1));
+    } else if (timeframeMode === 'monthly') {
+      setAnchorDate(prev => subMonths(prev, 1));
+    }
+  };
+
+  const handleNextTimeframe = () => {
+    if (timeframeMode === 'weekly') {
+      setAnchorDate(prev => addWeeks(prev, 1));
+    } else if (timeframeMode === 'monthly') {
+      setAnchorDate(prev => addMonths(prev, 1));
+    }
+  };
+
+  const handleTodayTimeframe = () => {
+    setAnchorDate(new Date());
+  };
 
   const loadData = async () => {
     if (!user || user.role !== 'patient') {
@@ -80,9 +131,39 @@ export function PatientDashboard() {
     }
   };
 
-  const filteredAppointments = filter === 'All'
-    ? appointments
-    : appointments.filter(a => a.status === filter);
+  // Filter by timeframe first
+  const timeframeFilteredAppointments = useMemo(() => {
+    if (!activeRange) return appointments;
+    return appointments.filter(apt => isDateInRange(apt.date, activeRange.start, activeRange.end));
+  }, [appointments, activeRange]);
+
+  // Calculate metrics for current timeframe
+  const timeframeStats = useMemo(() => {
+    let totalSpent = 0;
+    let completedCount = 0;
+    
+    timeframeFilteredAppointments.forEach(apt => {
+      const svc = services.find(s => s.id === apt.serviceId);
+      const price = svc?.price || 0;
+      if (apt.status === 'Completed' || apt.status === 'Confirmed') {
+        totalSpent += price;
+      }
+      if (apt.status === 'Completed') {
+        completedCount++;
+      }
+    });
+
+    return {
+      total: timeframeFilteredAppointments.length,
+      completed: completedCount,
+      totalSpent
+    };
+  }, [timeframeFilteredAppointments, services]);
+
+  const filteredAppointments = timeframeFilteredAppointments.filter(a => {
+    if (filter === 'All') return true;
+    return a.status === filter;
+  });
 
   return (
     <div className="min-h-[calc(100vh-64px)] bg-slate-50 py-6 sm:py-10 px-3 sm:px-6 lg:px-8">
@@ -110,12 +191,99 @@ export function PatientDashboard() {
           </div>
         </div>
 
+        {/* Timeframe View Switcher & Period Navigation */}
+        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs mb-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">Timeframe View</span>
+              <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl w-fit">
+                <button
+                  onClick={() => setTimeframeMode('all')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    timeframeMode === 'all'
+                      ? 'bg-white text-indigo-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  All Time
+                </button>
+                <button
+                  onClick={() => setTimeframeMode('weekly')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    timeframeMode === 'weekly'
+                      ? 'bg-white text-indigo-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <CalendarRange size={13} />
+                  <span>Weekly View</span>
+                </button>
+                <button
+                  onClick={() => setTimeframeMode('monthly')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    timeframeMode === 'monthly'
+                      ? 'bg-white text-indigo-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Calendar size={13} />
+                  <span>Monthly View</span>
+                </button>
+              </div>
+            </div>
+
+            {timeframeMode !== 'all' && activeRange && (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handlePrevTimeframe}
+                  className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                  title="Previous Period"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <button
+                  onClick={handleTodayTimeframe}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  Current
+                </button>
+                <button
+                  onClick={handleNextTimeframe}
+                  className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+                  title="Next Period"
+                >
+                  <ChevronRight size={16} />
+                </button>
+                <span className="text-xs font-bold text-indigo-900 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-xl">
+                  {activeRange.label}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Quick Metrics Bar for Selected Timeframe */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 pt-3 border-t border-slate-100">
+            <div className="bg-slate-50/80 rounded-xl p-2.5 sm:p-3">
+              <span className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider block">Visits in Period</span>
+              <span className="text-base sm:text-xl font-black text-slate-900">{timeframeStats.total}</span>
+            </div>
+            <div className="bg-slate-50/80 rounded-xl p-2.5 sm:p-3">
+              <span className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider block">Completed</span>
+              <span className="text-base sm:text-xl font-black text-emerald-600">{timeframeStats.completed}</span>
+            </div>
+            <div className="bg-slate-50/80 rounded-xl p-2.5 sm:p-3">
+              <span className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider block">Estimated Total</span>
+              <span className="text-base sm:text-xl font-black text-indigo-600">₱ {timeframeStats.totalSpent.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
+
         {/* Filter Tabs - Horizontal Scroll on Phones */}
         <div className="flex overflow-x-auto gap-2 pb-2 mb-6 scrollbar-none -mx-1 px-1">
           {(['All', 'Pending', 'Confirmed', 'Completed', 'Cancelled'] as const).map(tab => {
             const count = tab === 'All' 
-              ? appointments.length 
-              : appointments.filter(a => a.status === tab).length;
+              ? timeframeFilteredAppointments.length 
+              : timeframeFilteredAppointments.filter(a => a.status === tab).length;
             const isActive = filter === tab;
             return (
               <button
