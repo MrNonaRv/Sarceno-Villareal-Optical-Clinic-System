@@ -296,3 +296,13 @@ export async function deleteCompletedAppointments(ids: string[]): Promise<void> 
   const promises = ids.map(id => deleteAppointment(id));
   await Promise.all(promises);
 }
+
+export async function clearAllUserData(): Promise<void> {
+  const collections = ['appointments', 'users'];
+  for (const colName of collections) {
+    const colRef = collection(db, colName);
+    const snapshot = await getDocs(colRef);
+    const promises = snapshot.docs.map(doc => deleteDoc(doc.ref));
+    await Promise.all(promises);
+  }
+}

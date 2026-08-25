@@ -42,7 +42,8 @@ import {
   subscribeToAppointments,
   DAILY_CAPACITY_LIMIT,
   getDateAvailability,
-  STANDARD_TIME_SLOTS
+  STANDARD_TIME_SLOTS,
+  clearAllUserData
 } from '../lib/db';
 import { Appointment, User, Service, AppointmentStatus } from '../types';
 import { CalendarPicker } from '../components/CalendarPicker';
@@ -589,6 +590,17 @@ export function AdminDashboard() {
                 <span className="text-xs bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full font-semibold">
                   {filteredAppointments.length}
                 </span>
+                <button
+                  onClick={async () => {
+                    if (confirm('Are you sure you want to delete ALL user data (appointments and users)? This action is IRREVERSIBLE.')) {
+                      await clearAllUserData();
+                      alert('Data deleted successfully. Please refresh the page.');
+                    }
+                  }}
+                  className="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-1 rounded-lg hover:bg-rose-100 cursor-pointer"
+                >
+                  Reset System
+                </button>
               </div>
               
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
