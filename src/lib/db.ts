@@ -247,6 +247,20 @@ export async function addAppointment(appointment: Omit<Appointment, 'id' | 'crea
       additionalNotes: newAppointment.additionalNotes || '',
       createdAt: newAppointment.createdAt
     });
+    
+    // Attempt to send a booking confirmation SMS
+    const userDoc = await getDoc(doc(db, 'users', newAppointment.patientId));
+    if (userDoc.exists()) {
+      const user = userDoc.data() as User;
+      if (user.phone) {
+        const message = `Booking pending for ${newAppointment.date} at ${newAppointment.time}.`;
+        fetch('/api/sms/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ recipient: user.phone, message })
+        }).catch(e => console.warn("SMS sending failed:", e));
+      }
+    }
   } catch (error) {
     console.warn("Notice: Firestore remote appointment sync notice", error);
   }
@@ -264,6 +278,33 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
       localStorage.setItem('sv_optical_appointments_local', JSON.stringify(updated));
     }
   } catch (e) {}
+
+  // Send SMS Notification for specific status changes
+  try {
+    if (status === 'Confirmed' || status === 'Cancelled') {
+      const aptDoc = await getDoc(doc(db, 'appointments', id));
+      if (aptDoc.exists()) {
+        const apt = aptDoc.data() as Appointment;
+        const userDoc = await getDoc(doc(db, 'users', apt.patientId));
+        if (userDoc.exists()) {
+          const user = userDoc.data() as User;
+          if (user.phone) {
+            const message = status === 'Confirmed' 
+              ? `Booking confirmed for ${apt.date} at ${apt.time}.`
+              : `Booking cancelled for ${apt.date} at ${apt.time}.`;
+             
+            fetch('/api/sms/send', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ recipient: user.phone, message })
+            }).catch(e => console.warn("SMS sending failed:", e));
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("Could not send SMS notification:", e);
+  }
 
   try {
     await updateDoc(doc(db, 'appointments', id), { status });
