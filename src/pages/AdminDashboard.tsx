@@ -26,8 +26,8 @@ import {
   AlertTriangle,
   ChevronRight,
   Plus,
-  Trash2,
-  Trash,
+
+  Archive,
   BarChart3
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -36,8 +36,9 @@ import {
   getUsers, 
   getServices, 
   updateAppointmentStatus, 
-  deleteAppointment,
-  deleteCompletedAppointments,
+  rescheduleAppointment,
+  archiveAppointment,
+  archiveCompletedAppointments,
   seedServicesIfNeeded,
   subscribeToAppointments,
   DAILY_CAPACITY_LIMIT,
@@ -72,10 +73,14 @@ export function AdminDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
-  const [appointmentToDelete, setAppointmentToDelete] = useState<Appointment | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [showBatchDeleteModal, setShowBatchDeleteModal] = useState(false);
-  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
+  const [appointmentToArchive, setAppointmentToArchive] = useState<Appointment | null>(null);
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [reschedulingAppt, setReschedulingAppt] = useState<Appointment | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState<string>('');
+  const [rescheduleTime, setRescheduleTime] = useState<string>('');
+  const [isRescheduling, setIsRescheduling] = useState(false);
+  const [showBatchArchiveModal, setShowBatchArchiveModal] = useState(false);
+  const [isBatchArchiving, setIsBatchArchiving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -187,46 +192,74 @@ export function AdminDashboard() {
     }
   };
 
-  const handleDeleteCompletedAppointment = async (apt: Appointment) => {
+  const initiateReschedule = (apt: Appointment) => {
+    setReschedulingAppt(apt);
+    setRescheduleDate(apt.date);
+    setRescheduleTime(apt.time);
+  };
+
+  const handleRescheduleSubmit = async () => {
+    if (!reschedulingAppt || !rescheduleDate || !rescheduleTime) return;
+    setIsRescheduling(true);
+    try {
+      await rescheduleAppointment(reschedulingAppt.id, rescheduleDate, rescheduleTime);
+      setAppointments(prev => prev.map(a => 
+        a.id === reschedulingAppt.id 
+          ? { ...a, date: rescheduleDate, time: rescheduleTime } 
+          : a
+      ));
+      if (selectedAppointment && selectedAppointment.id === reschedulingAppt.id) {
+        setSelectedAppointment(prev => prev ? { ...prev, date: rescheduleDate, time: rescheduleTime } : null);
+      }
+      showToast('Appointment rescheduled successfully.');
+      setReschedulingAppt(null);
+    } catch (err) {
+      alert("Failed to reschedule appointment.");
+    } finally {
+      setIsRescheduling(false);
+    }
+  };
+
+  const handleArchiveCompletedAppointment = async (apt: Appointment) => {
     if (apt.status !== 'Completed') {
-      alert("Only records marked as 'Completed' can be deleted from the system.");
+      alert("Only records marked as 'Completed' can be archived.");
       return;
     }
-    setIsDeleting(true);
+    setIsArchiving(true);
     try {
-      await deleteAppointment(apt.id);
+      await archiveAppointment(apt.id);
       setAppointments(prev => prev.filter(a => a.id !== apt.id));
       if (selectedAppointment?.id === apt.id) {
         setSelectedAppointment(null);
       }
-      setAppointmentToDelete(null);
+      setAppointmentToArchive(null);
       showToast(`Completed record ${apt.id} (${getPatientName(apt.patientId)}) was successfully removed.`);
     } catch (err) {
-      console.error("Failed to delete appointment", err);
-      alert("Failed to delete appointment from the system. Please try again.");
+      console.error("Failed to archive appointment", err);
+      alert("Failed to archive appointment from the system. Please try again.");
     } finally {
-      setIsDeleting(false);
+      setIsArchiving(false);
     }
   };
 
-  const handleBatchDeleteCompleted = async () => {
+  const handleBatchArchiveCompleted = async () => {
     const completedList = appointments.filter(a => a.status === 'Completed');
     if (completedList.length === 0) return;
 
-    setIsBatchDeleting(true);
+    setIsBatchArchiving(true);
     try {
-      await deleteCompletedAppointments(completedList.map(a => a.id));
+      await archiveCompletedAppointments(completedList.map(a => a.id));
       setAppointments(prev => prev.filter(a => a.status !== 'Completed'));
       if (selectedAppointment && selectedAppointment.status === 'Completed') {
         setSelectedAppointment(null);
       }
-      setShowBatchDeleteModal(false);
+      setShowBatchArchiveModal(false);
       showToast(`Successfully cleared ${completedList.length} completed appointment record(s) from active view.`);
     } catch (err) {
       console.error("Failed to clear completed appointments", err);
-      alert("Failed to delete completed appointments.");
+      alert("Failed to archive completed appointments.");
     } finally {
-      setIsBatchDeleting(false);
+      setIsBatchArchiving(false);
     }
   };
 
@@ -629,11 +662,11 @@ export function AdminDashboard() {
 
                 {stats.completed > 0 && (
                   <button
-                    onClick={() => setShowBatchDeleteModal(true)}
+                    onClick={() => setShowBatchArchiveModal(true)}
                     className="min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                     title="Remove all finished/completed records to declutter the dashboard"
                   >
-                    <Trash2 size={15} />
+                    <Archive size={15} />
                     <span>Clear All Completed ({stats.completed})</span>
                   </button>
                 )}
@@ -722,19 +755,19 @@ export function AdminDashboard() {
                         )}
                         {apt.status === 'Completed' && (
                           <button
-                            onClick={() => setAppointmentToDelete(apt)}
+                            onClick={() => setAppointmentToArchive(apt)}
                             className="flex-1 min-h-[36px] py-1.5 px-3 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
-                            title="Delete Completed Record"
+                            title="Archive Completed Record"
                           >
-                            <Trash2 size={14} /> Delete Record
+                            <Archive size={14} /> Archive Record
                           </button>
                         )}
                         {apt.status !== 'Cancelled' && apt.status !== 'Completed' && (
                           <button
-                            onClick={() => handleStatusChange(apt.id, 'Cancelled')}
-                            className="min-h-[36px] px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 font-semibold text-xs hover:bg-rose-50 cursor-pointer"
+                            onClick={() => initiateReschedule(apt)}
+                            className="min-h-[36px] px-3 py-1.5 rounded-lg border border-amber-200 text-amber-600 font-semibold text-xs hover:bg-amber-50 cursor-pointer flex items-center gap-1"
                           >
-                            Cancel
+                            <Calendar size={14} /> Reschedule
                           </button>
                         )}
                         <button
@@ -845,21 +878,21 @@ export function AdminDashboard() {
                               )}
                               {apt.status === 'Completed' && (
                                 <button
-                                  onClick={() => setAppointmentToDelete(apt)}
+                                  onClick={() => setAppointmentToArchive(apt)}
                                   className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white border border-rose-200 transition-colors cursor-pointer text-xs font-bold flex items-center gap-1"
-                                  title="Delete Completed Record"
+                                  title="Archive Completed Record"
                                 >
-                                  <Trash2 size={14} />
-                                  <span>Delete</span>
+                                  <Archive size={14} />
+                                  <span>Archive</span>
                                 </button>
                               )}
                               {apt.status !== 'Cancelled' && apt.status !== 'Completed' && (
                                 <button
-                                  onClick={() => handleStatusChange(apt.id, 'Cancelled')}
-                                  className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-colors cursor-pointer"
-                                  title="Cancel Appointment"
+                                  onClick={() => initiateReschedule(apt)}
+                                  className="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white transition-colors cursor-pointer"
+                                  title="Reschedule Appointment"
                                 >
-                                  <X size={14} />
+                                  <Calendar size={14} />
                                 </button>
                               )}
                               <button
@@ -1007,11 +1040,11 @@ export function AdminDashboard() {
                                       )}
                                       {apt.status === 'Completed' && (
                                         <button
-                                          onClick={() => setAppointmentToDelete(apt)}
+                                          onClick={() => setAppointmentToArchive(apt)}
                                           className="text-[10px] font-bold px-2 py-1 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white rounded-md border border-rose-200 cursor-pointer flex items-center gap-1"
-                                          title="Delete Completed Record"
+                                          title="Archive Completed Record"
                                         >
-                                          <Trash2 size={11} /> Delete
+                                          <Archive size={11} /> Archive
                                         </button>
                                       )}
                                       <button
@@ -1085,8 +1118,8 @@ export function AdminDashboard() {
                     </div>
                     <p className="text-xs text-slate-600 mb-4">{svc.description}</p>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200 pt-3">
-                    <span className="flex items-center gap-1"><Clock size={13} /> {svc.durationMinutes} mins</span>
+                  <div className="flex items-center justify-end text-xs text-slate-500 border-t border-slate-200 pt-3">
+                    
                     <span className="font-mono text-slate-400 text-[11px]">ID: {svc.id}</span>
                   </div>
                 </div>
@@ -1244,12 +1277,12 @@ export function AdminDashboard() {
                     onClick={() => {
                       const apt = selectedAppointment;
                       setSelectedAppointment(null);
-                      setAppointmentToDelete(apt);
+                      setAppointmentToArchive(apt);
                     }}
                     className="w-full min-h-[44px] py-2.5 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Trash2 size={16} />
-                    <span>Delete Completed Record from System</span>
+                    <Archive size={16} />
+                    <span>Archive Completed Record from System</span>
                   </button>
                 )}
 
@@ -1273,16 +1306,77 @@ export function AdminDashboard() {
           </div>
         )}
 
-        {/* Delete Single Completed Record Confirmation Modal */}
-        {appointmentToDelete && (
+        {/* Reschedule Appointment Modal */}
+        {reschedulingAppt && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
+            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-md w-full p-5 sm:p-6 relative my-auto border border-slate-100">
+              <div className="flex justify-between items-center mb-5">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200">
+                    <Calendar size={22} />
+                  </div>
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900">Reschedule Booking</h3>
+                    <p className="text-xs text-slate-500">Ref: {reschedulingAppt.id}</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setReschedulingAppt(null)}
+                  className="p-2 bg-slate-50 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="space-y-4 mb-6">
+                <div>
+                  <CalendarPicker
+                    selectedDate={rescheduleDate}
+                    selectedTime={rescheduleTime}
+                    onSelectDate={setRescheduleDate}
+                    onSelectTime={setRescheduleTime}
+                    appointments={appointments}
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setReschedulingAppt(null)}
+                  className="flex-1 min-h-[44px] py-2 border border-slate-200 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition-colors cursor-pointer text-sm"
+                  disabled={isRescheduling}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleRescheduleSubmit}
+                  disabled={isRescheduling || !rescheduleDate || !rescheduleTime}
+                  className="flex-1 min-h-[44px] py-2 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors cursor-pointer text-sm disabled:opacity-70 flex justify-center items-center gap-2"
+                >
+                  {isRescheduling ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      Saving...
+                    </>
+                  ) : (
+                    'Confirm Reschedule'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Archive Single Completed Record Confirmation Modal */}
+        {appointmentToArchive && (
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
             <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-md w-full p-5 sm:p-6 relative my-auto border border-slate-100">
               <div className="flex items-center gap-3.5 mb-4">
                 <div className="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
-                  <Trash2 size={22} />
+                  <Archive size={22} />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-slate-900">Delete Completed Record</h3>
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900">Archive Completed Record</h3>
                   <p className="text-xs text-slate-500">Remove completed record from the active database</p>
                 </div>
               </div>
@@ -1290,19 +1384,19 @@ export function AdminDashboard() {
               <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 mb-4 text-xs">
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-medium">Reference ID:</span>
-                  <span className="font-mono font-bold text-slate-900">{appointmentToDelete.id}</span>
+                  <span className="font-mono font-bold text-slate-900">{appointmentToArchive.id}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-medium">Patient:</span>
-                  <span className="font-bold text-slate-900">{getPatientName(appointmentToDelete.patientId)}</span>
+                  <span className="font-bold text-slate-900">{getPatientName(appointmentToArchive.patientId)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-medium">Service:</span>
-                  <span className="font-semibold text-slate-800">{getServiceName(appointmentToDelete.serviceId)}</span>
+                  <span className="font-semibold text-slate-800">{getServiceName(appointmentToArchive.serviceId)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-medium">Scheduled Date:</span>
-                  <span className="font-semibold text-slate-800">{appointmentToDelete.date} at {appointmentToDelete.time}</span>
+                  <span className="font-semibold text-slate-800">{appointmentToArchive.date} at {appointmentToArchive.time}</span>
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-2 mt-2">
                   <span className="text-slate-500 font-medium">Status:</span>
@@ -1311,33 +1405,33 @@ export function AdminDashboard() {
               </div>
 
               <p className="text-xs text-slate-600 mb-5 leading-relaxed">
-                Are you sure you want to permanently delete this completed appointment? This action will remove the record from the dashboard roster and cannot be undone.
+                Are you sure you want to archive this completed appointment? This action will move the record to the archives.
               </p>
 
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  disabled={isDeleting}
-                  onClick={() => setAppointmentToDelete(null)}
+                  disabled={isArchiving}
+                  onClick={() => setAppointmentToArchive(null)}
                   className="min-h-[44px] px-4 py-2.5 border border-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  disabled={isDeleting}
-                  onClick={() => handleDeleteCompletedAppointment(appointmentToDelete)}
+                  disabled={isArchiving}
+                  onClick={() => handleArchiveCompletedAppointment(appointmentToArchive)}
                   className="min-h-[44px] px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs sm:text-sm transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  {isDeleting ? (
+                  {isArchiving ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                       <span>Deleting...</span>
                     </>
                   ) : (
                     <>
-                      <Trash2 size={16} />
-                      <span>Delete Record</span>
+                      <Archive size={16} />
+                      <span>Archive Record</span>
                     </>
                   )}
                 </button>
@@ -1347,12 +1441,12 @@ export function AdminDashboard() {
         )}
 
         {/* Clear All Completed Records Batch Confirmation Modal */}
-        {showBatchDeleteModal && (
+        {showBatchArchiveModal && (
           <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
             <div className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-md w-full p-5 sm:p-6 relative my-auto border border-slate-100">
               <div className="flex items-center gap-3.5 mb-4">
                 <div className="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
-                  <Trash2 size={22} />
+                  <Archive size={22} />
                 </div>
                 <div>
                   <h3 className="text-base sm:text-lg font-bold text-slate-900">Clear All Completed Records</h3>
@@ -1377,26 +1471,26 @@ export function AdminDashboard() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  disabled={isBatchDeleting}
-                  onClick={() => setShowBatchDeleteModal(false)}
+                  disabled={isBatchArchiving}
+                  onClick={() => setShowBatchArchiveModal(false)}
                   className="min-h-[44px] px-4 py-2.5 border border-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  disabled={isBatchDeleting}
-                  onClick={handleBatchDeleteCompleted}
+                  disabled={isBatchArchiving}
+                  onClick={handleBatchArchiveCompleted}
                   className="min-h-[44px] px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs sm:text-sm transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  {isBatchDeleting ? (
+                  {isBatchArchiving ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                       <span>Clearing...</span>
                     </>
                   ) : (
                     <>
-                      <Trash2 size={16} />
+                      <Archive size={16} />
                       <span>Clear {stats.completed} Records</span>
                     </>
                   )}

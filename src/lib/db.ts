@@ -120,10 +120,10 @@ export async function getAppointments(): Promise<Appointment[]> {
     localApts.forEach(a => map.set(a.id, a));
     remoteApts.forEach(a => map.set(a.id, a));
     
-    return Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
+    return Array.from(map.values()).filter(a => !a.isArchived).sort((a, b) => b.createdAt - a.createdAt);
   } catch (error) {
     console.warn("Notice: Fetching appointments from Firestore", error);
-    return localApts.sort((a, b) => b.createdAt - a.createdAt);
+    return localApts.filter(a => !a.isArchived).sort((a, b) => b.createdAt - a.createdAt);
   }
 }
 
@@ -145,7 +145,7 @@ export function subscribeToAppointments(callback: (appointments: Appointment[]) 
       localApts.forEach(a => map.set(a.id, a));
       remoteApts.forEach(a => map.set(a.id, a));
       
-      const sorted = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
+      const sorted = Array.from(map.values()).filter(a => !a.isArchived).sort((a, b) => b.createdAt - a.createdAt);
       callback(sorted);
     }, (error) => {
       console.warn("Real-time appointments listener notice:", error);
@@ -313,28 +313,68 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
   }
 }
 
-export async function deleteAppointment(id: string): Promise<void> {
+export async function rescheduleAppointment(id: string, newDate: string, newTime: string): Promise<void> {
+  // Update local cache
+  try {
+    const existingRaw = localStorage.getItem('sv_optical_appointments_local');
+    if (existingRaw) {
+      const existingList: Appointment[] = JSON.parse(existingRaw);
+      const updated = existingList.map(a => a.id === id ? { ...a, date: newDate, time: newTime } : a);
+      localStorage.setItem('sv_optical_appointments_local', JSON.stringify(updated));
+    }
+  } catch (e) {}
+
+  // Send SMS Notification for rescheduling
+  try {
+    const aptDoc = await getDoc(doc(db, 'appointments', id));
+    if (aptDoc.exists()) {
+      const apt = aptDoc.data() as Appointment;
+      const userDoc = await getDoc(doc(db, 'users', apt.patientId));
+      if (userDoc.exists()) {
+        const user = userDoc.data() as User;
+        if (user.phone) {
+          const message = `Booking rescheduled for ${newDate} at ${newTime}.`;
+          fetch('/api/sms/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ recipient: user.phone, message })
+          }).catch(e => console.warn("SMS sending failed:", e));
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("Could not send SMS notification:", e);
+  }
+
+  try {
+    await updateDoc(doc(db, 'appointments', id), { date: newDate, time: newTime });
+  } catch (error) {
+    console.warn("Notice: reschedule appointment Firestore", error);
+  }
+}
+
+export async function archiveAppointment(id: string): Promise<void> {
   // Update local cache first
   try {
     const existingRaw = localStorage.getItem('sv_optical_appointments_local');
     if (existingRaw) {
       const existingList: Appointment[] = JSON.parse(existingRaw);
-      const updated = existingList.filter(a => a.id !== id);
+      const updated = existingList.map(a => a.id === id ? { ...a, isArchived: true } : a);
       localStorage.setItem('sv_optical_appointments_local', JSON.stringify(updated));
     }
   } catch (e) {
-    console.warn("Notice: local storage appointment deletion", e);
+    console.warn("Notice: local storage appointment archiving", e);
   }
 
   try {
-    await deleteDoc(doc(db, 'appointments', id));
+    await updateDoc(doc(db, 'appointments', id), { isArchived: true });
   } catch (error) {
-    console.warn("Notice: delete appointment Firestore notice", error);
+    console.warn("Notice: archive appointment Firestore notice", error);
   }
 }
 
-export async function deleteCompletedAppointments(ids: string[]): Promise<void> {
-  const promises = ids.map(id => deleteAppointment(id));
+export async function archiveCompletedAppointments(ids: string[]): Promise<void> {
+  const promises = ids.map(id => archiveAppointment(id));
   await Promise.all(promises);
 }
 

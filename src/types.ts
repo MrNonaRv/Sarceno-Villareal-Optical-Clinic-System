@@ -32,4 +32,5 @@ export interface Appointment {
   status: AppointmentStatus;
   additionalNotes?: string;
   createdAt: number;
+  isArchived?: boolean;
 }

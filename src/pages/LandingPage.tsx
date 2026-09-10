@@ -129,9 +129,6 @@ export function LandingPage() {
                     }}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
                   />
-                  <div className="absolute top-2.5 right-2.5 bg-slate-900/70 backdrop-blur-xs text-white text-[11px] font-semibold px-2 py-1 rounded-md flex items-center gap-1">
-                    <Clock size={11}/> {service.durationMinutes}m
-                  </div>
                 </div>
                 <div className="p-5 flex flex-col flex-grow">
                   <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-1.5 leading-snug">{service.name}</h3>

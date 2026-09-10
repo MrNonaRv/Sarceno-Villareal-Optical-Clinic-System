@@ -319,7 +319,7 @@ export function BookingPage() {
                   <option value="" disabled>Select an optical service</option>
                   {services.map(s => (
                     <option key={s.id} value={s.id}>
-                      {s.name} - ₱{s.price.toFixed(2)} ({s.durationMinutes} mins)
+                      {s.name} - ₱{s.price.toFixed(2)}
                     </option>
                   ))}
                 </select>
