@@ -11,6 +11,7 @@ export interface User {
   dob?: string;
   createdAt?: number;
   password?: string; // For mock login purposes only
+  isArchived?: boolean;
 }
 
 export interface Service {

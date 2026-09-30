@@ -20,8 +20,7 @@ app.post("/api/sms/send", async (req, res) => {
     }
 
     const apiToken = process.env.IPROG_SMS_API_TOKEN;
-    const endpoint = process.env.IPROG_SMS_ENDPOINT || "https://www.iprogsms.com/api/v1/sms/send";
-    const senderId = process.env.IPROG_SMS_SENDER_ID || "";
+    const endpoint = "https://www.iprogsms.com/api/v1/sms/send";
 
     if (!apiToken) {
       console.warn("SMS not sent: IPROG_SMS_API_TOKEN is not configured.");

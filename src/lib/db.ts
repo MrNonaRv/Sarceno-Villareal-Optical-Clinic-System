@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, onSnapshot } from 'firebase/firestore';
 import { db, auth } from './firebase';
 import { Service, User, Appointment, AppointmentStatus } from '../types';
 
@@ -92,17 +92,18 @@ export async function getServices(): Promise<Service[]> {
   }
 }
 
-export async function getUsers(): Promise<User[]> {
+export async function getUsers(includeArchived = true): Promise<User[]> {
   try {
     const snapshot = await getDocs(collection(db, 'users'));
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+    const all = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+    return includeArchived ? all : all.filter(u => !u.isArchived);
   } catch (error) {
     console.warn("Notice: Fetching users", error);
     return [];
   }
 }
 
-export async function getAppointments(): Promise<Appointment[]> {
+export async function getAppointments(includeArchived = false): Promise<Appointment[]> {
   const localApts: Appointment[] = [];
   try {
     const raw = localStorage.getItem('sv_optical_appointments_local');
@@ -120,14 +121,28 @@ export async function getAppointments(): Promise<Appointment[]> {
     localApts.forEach(a => map.set(a.id, a));
     remoteApts.forEach(a => map.set(a.id, a));
     
-    return Array.from(map.values()).filter(a => !a.isArchived).sort((a, b) => b.createdAt - a.createdAt);
+    const all = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
+    return includeArchived ? all : all.filter(a => !a.isArchived);
   } catch (error) {
     console.warn("Notice: Fetching appointments from Firestore", error);
-    return localApts.filter(a => !a.isArchived).sort((a, b) => b.createdAt - a.createdAt);
+    const all = localApts.sort((a, b) => b.createdAt - a.createdAt);
+    return includeArchived ? all : all.filter(a => !a.isArchived);
   }
 }
 
-export function subscribeToAppointments(callback: (appointments: Appointment[]) => void): () => void {
+export async function getAllAppointments(): Promise<Appointment[]> {
+  return getAppointments(true);
+}
+
+export async function getArchivedAppointments(): Promise<Appointment[]> {
+  const all = await getAppointments(true);
+  return all.filter(a => !!a.isArchived);
+}
+
+export function subscribeToAppointments(
+  callback: (appointments: Appointment[]) => void,
+  options?: { includeArchived?: boolean }
+): () => void {
   try {
     const q = collection(db, 'appointments');
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -145,8 +160,8 @@ export function subscribeToAppointments(callback: (appointments: Appointment[]) 
       localApts.forEach(a => map.set(a.id, a));
       remoteApts.forEach(a => map.set(a.id, a));
       
-      const sorted = Array.from(map.values()).filter(a => !a.isArchived).sort((a, b) => b.createdAt - a.createdAt);
-      callback(sorted);
+      const all = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
+      callback(options?.includeArchived ? all : all.filter(a => !a.isArchived));
     }, (error) => {
       console.warn("Real-time appointments listener notice:", error);
     });
@@ -249,18 +264,7 @@ export async function addAppointment(appointment: Omit<Appointment, 'id' | 'crea
     });
     
     // Attempt to send a booking confirmation SMS
-    const userDoc = await getDoc(doc(db, 'users', newAppointment.patientId));
-    if (userDoc.exists()) {
-      const user = userDoc.data() as User;
-      if (user.phone) {
-        const message = `Booking pending for ${newAppointment.date} at ${newAppointment.time}.`;
-        fetch('/api/sms/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ recipient: user.phone, message })
-        }).catch(e => console.warn("SMS sending failed:", e));
-      }
-    }
+    // SMS functionality removed
   } catch (error) {
     console.warn("Notice: Firestore remote appointment sync notice", error);
   }
@@ -279,32 +283,8 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
     }
   } catch (e) {}
 
-  // Send SMS Notification for specific status changes
-  try {
-    if (status === 'Confirmed' || status === 'Cancelled') {
-      const aptDoc = await getDoc(doc(db, 'appointments', id));
-      if (aptDoc.exists()) {
-        const apt = aptDoc.data() as Appointment;
-        const userDoc = await getDoc(doc(db, 'users', apt.patientId));
-        if (userDoc.exists()) {
-          const user = userDoc.data() as User;
-          if (user.phone) {
-            const message = status === 'Confirmed' 
-              ? `Booking confirmed for ${apt.date} at ${apt.time}.`
-              : `Booking cancelled for ${apt.date} at ${apt.time}.`;
-             
-            fetch('/api/sms/send', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ recipient: user.phone, message })
-            }).catch(e => console.warn("SMS sending failed:", e));
-          }
-        }
-      }
-    }
-  } catch (e) {
-    console.warn("Could not send SMS notification:", e);
-  }
+  // SMS Notification for specific status changes
+  // SMS functionality removed
 
   try {
     await updateDoc(doc(db, 'appointments', id), { status });
@@ -324,27 +304,8 @@ export async function rescheduleAppointment(id: string, newDate: string, newTime
     }
   } catch (e) {}
 
-  // Send SMS Notification for rescheduling
-  try {
-    const aptDoc = await getDoc(doc(db, 'appointments', id));
-    if (aptDoc.exists()) {
-      const apt = aptDoc.data() as Appointment;
-      const userDoc = await getDoc(doc(db, 'users', apt.patientId));
-      if (userDoc.exists()) {
-        const user = userDoc.data() as User;
-        if (user.phone) {
-          const message = `Booking rescheduled for ${newDate} at ${newTime}.`;
-          fetch('/api/sms/send', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ recipient: user.phone, message })
-          }).catch(e => console.warn("SMS sending failed:", e));
-        }
-      }
-    }
-  } catch (e) {
-    console.warn("Could not send SMS notification:", e);
-  }
+  // SMS Notification for rescheduling
+  // SMS functionality removed
 
   try {
     await updateDoc(doc(db, 'appointments', id), { date: newDate, time: newTime });
@@ -378,12 +339,41 @@ export async function archiveCompletedAppointments(ids: string[]): Promise<void>
   await Promise.all(promises);
 }
 
-export async function clearAllUserData(): Promise<void> {
-  const collections = ['appointments', 'users'];
-  for (const colName of collections) {
-    const colRef = collection(db, colName);
-    const snapshot = await getDocs(colRef);
-    const promises = snapshot.docs.map(doc => deleteDoc(doc.ref));
-    await Promise.all(promises);
+export async function restoreAppointment(id: string): Promise<void> {
+  try {
+    const existingRaw = localStorage.getItem('sv_optical_appointments_local');
+    if (existingRaw) {
+      const existingList: Appointment[] = JSON.parse(existingRaw);
+      const updated = existingList.map(a => a.id === id ? { ...a, isArchived: false } : a);
+      localStorage.setItem('sv_optical_appointments_local', JSON.stringify(updated));
+    }
+  } catch (e) {
+    console.warn("Notice: local storage appointment restoring", e);
+  }
+
+  try {
+    await updateDoc(doc(db, 'appointments', id), { isArchived: false });
+  } catch (error) {
+    console.warn("Notice: restore appointment Firestore notice", error);
   }
 }
+
+export const unarchiveAppointment = restoreAppointment;
+
+export async function archiveUser(id: string): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'users', id), { isArchived: true });
+  } catch (error) {
+    console.warn("Notice: archive user Firestore notice", error);
+  }
+}
+
+export async function restoreUser(id: string): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'users', id), { isArchived: false });
+  } catch (error) {
+    console.warn("Notice: restore user Firestore notice", error);
+  }
+}
+
+export const unarchiveUser = restoreUser;
