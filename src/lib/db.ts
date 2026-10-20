@@ -98,8 +98,7 @@ export async function getUsers(includeArchived = true): Promise<User[]> {
     const all = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
     return includeArchived ? all : all.filter(u => !u.isArchived);
   } catch (error) {
-    console.warn("Notice: Fetching users", error);
-    return [];
+    handleFirestoreError(error, OperationType.LIST, 'users');
   }
 }
 

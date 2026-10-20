@@ -181,7 +181,7 @@ export function AdminDashboard() {
 
   const getPatientName = (patientId: string) => {
     const p = getPatient(patientId);
-    return p ? `${p.firstName} ${p.lastName}` : 'Guest / Patient';
+    return p ? `${p.firstName} ${p.lastName}` : `Patient (${patientId})`;
   };
 
   const getServiceName = (serviceId: string) => {
