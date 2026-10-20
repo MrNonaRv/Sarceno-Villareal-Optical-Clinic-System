@@ -266,7 +266,7 @@ export async function addAppointment(appointment: Omit<Appointment, 'id' | 'crea
     // Attempt to send a booking confirmation SMS
     // SMS functionality removed
   } catch (error) {
-    console.warn("Notice: Firestore remote appointment sync notice", error);
+    handleFirestoreError(error, OperationType.CREATE, `appointments/${id}`);
   }
 
   return newAppointment;
@@ -289,7 +289,7 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
   try {
     await updateDoc(doc(db, 'appointments', id), { status });
   } catch (error) {
-    console.warn("Notice: update appointment status Firestore", error);
+    handleFirestoreError(error, OperationType.UPDATE, `appointments/${id}`);
   }
 }
 
@@ -310,7 +310,7 @@ export async function rescheduleAppointment(id: string, newDate: string, newTime
   try {
     await updateDoc(doc(db, 'appointments', id), { date: newDate, time: newTime });
   } catch (error) {
-    console.warn("Notice: reschedule appointment Firestore", error);
+    handleFirestoreError(error, OperationType.UPDATE, `appointments/${id}`);
   }
 }
 
