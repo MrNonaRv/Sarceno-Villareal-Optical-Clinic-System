@@ -265,7 +265,7 @@ export async function addAppointment(appointment: Omit<Appointment, 'id' | 'crea
     // Attempt to send a booking confirmation SMS
     // SMS functionality removed
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `appointments/${id}`);
+    console.warn("Firestore Error (local-only fallback): ", error);
   }
 
   return newAppointment;

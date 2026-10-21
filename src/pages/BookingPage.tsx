@@ -152,17 +152,8 @@ export function BookingPage() {
       setCreatedAppointment(newApt);
       setIsSuccess(true);
       
-      // Send SMS confirmation
-      if (user.phone) {
-        fetch('/api/sms/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recipient: user.phone,
-            message: `Hi ${user.firstName}, your appointment (${newApt.id}) is booked for ${newApt.date} at ${newApt.time}.`
-          })
-        }).catch(err => console.error("SMS failed", err));
-      }
+      // SMS functionality removed
+
     } catch (err: any) {
       setError(err.message || "Failed to book appointment.");
     } finally {
