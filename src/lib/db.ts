@@ -1,4 +1,5 @@
 import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, onSnapshot } from 'firebase/firestore';
+import { signInAnonymously } from 'firebase/auth';
 import { db, auth } from './firebase';
 import { Service, User, Appointment, AppointmentStatus } from '../types';
 
@@ -93,14 +94,86 @@ export async function getServices(): Promise<Service[]> {
 }
 
 export async function getUsers(includeArchived = true): Promise<User[]> {
+  const localUsers: User[] = [];
+  try {
+    const raw = localStorage.getItem('sv_optical_users_local');
+    if (raw) {
+      localUsers.push(...JSON.parse(raw));
+    }
+  } catch (e) {}
+
+  // Extract users from session user or local appointments
+  try {
+    const sessionRaw = localStorage.getItem('sv_optical_session_user');
+    if (sessionRaw) {
+      const sessionUser = JSON.parse(sessionRaw);
+      if (sessionUser && sessionUser.id && !localUsers.some(u => u.id === sessionUser.id)) {
+        localUsers.push(sessionUser);
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const rawApts = localStorage.getItem('sv_optical_appointments_local');
+    if (rawApts) {
+      const apts: Appointment[] = JSON.parse(rawApts);
+      apts.forEach(a => {
+        if (a.patientId && !localUsers.some(u => u.id === a.patientId)) {
+          localUsers.push({
+            id: a.patientId,
+            role: 'patient',
+            firstName: a.patientId.replace(/^usr_/, '').split('_')[0] || 'Patient',
+            lastName: '',
+            email: `${a.patientId}@example.com`,
+            phone: '',
+            createdAt: a.createdAt || Date.now()
+          });
+        }
+      });
+    }
+  } catch (e) {}
+
   try {
     const snapshot = await getDocs(collection(db, 'users'));
-    const all = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+    const remoteUsers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+    
+    const map = new Map<string, User>();
+    localUsers.forEach(u => map.set(u.id, u));
+    remoteUsers.forEach(u => map.set(u.id, u));
+    
+    const all = Array.from(map.values());
+    try {
+      localStorage.setItem('sv_optical_users_local', JSON.stringify(all));
+    } catch (e) {}
+
     return includeArchived ? all : all.filter(u => !u.isArchived);
   } catch (error) {
-    console.warn("Notice: Fetching users from Firestore failed (insufficient permissions), returning empty list", error);
-    return [];
+    console.warn("Notice: Fetching users from Firestore failed, using local users cache", error);
+    const all = localUsers;
+    return includeArchived ? all : all.filter(u => !u.isArchived);
   }
+}
+
+async function syncLocalAppointmentsToRemote() {
+  try {
+    const raw = localStorage.getItem('sv_optical_appointments_local');
+    if (!raw) return;
+    const localApts: Appointment[] = JSON.parse(raw);
+    for (const apt of localApts) {
+      try {
+        await setDoc(doc(db, 'appointments', apt.id), {
+          patientId: apt.patientId,
+          serviceId: apt.serviceId,
+          date: apt.date,
+          time: apt.time,
+          status: apt.status,
+          additionalNotes: apt.additionalNotes || '',
+          createdAt: apt.createdAt,
+          isArchived: !!apt.isArchived
+        }, { merge: true });
+      } catch (e) {}
+    }
+  } catch (e) {}
 }
 
 export async function getAppointments(includeArchived = false): Promise<Appointment[]> {
@@ -111,6 +184,9 @@ export async function getAppointments(includeArchived = false): Promise<Appointm
       localApts.push(...JSON.parse(raw));
     }
   } catch (e) {}
+
+  // Trigger background sync of local appointments to remote
+  syncLocalAppointmentsToRemote();
 
   try {
     const snapshot = await getDocs(collection(db, 'appointments'));
@@ -253,6 +329,12 @@ export async function addAppointment(appointment: Omit<Appointment, 'id' | 'crea
   } catch (e) {}
 
   try {
+    if (!auth.currentUser) {
+      await signInAnonymously(auth);
+    }
+  } catch (e) {}
+
+  try {
     await setDoc(doc(db, 'appointments', id), {
       patientId: newAppointment.patientId,
       serviceId: newAppointment.serviceId,
@@ -262,9 +344,6 @@ export async function addAppointment(appointment: Omit<Appointment, 'id' | 'crea
       additionalNotes: newAppointment.additionalNotes || '',
       createdAt: newAppointment.createdAt
     });
-    
-    // Attempt to send a booking confirmation SMS
-    // SMS functionality removed
   } catch (error) {
     console.warn("Firestore Error (local-only fallback): ", error);
   }

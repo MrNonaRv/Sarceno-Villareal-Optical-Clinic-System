@@ -181,7 +181,14 @@ export function AdminDashboard() {
 
   const getPatientName = (patientId: string) => {
     const p = getPatient(patientId);
-    return p ? `${p.firstName} ${p.lastName}` : `Patient (${patientId})`;
+    if (p && (p.firstName || p.lastName)) {
+      return `${p.firstName} ${p.lastName}`.trim();
+    }
+    if (patientId.startsWith('usr_')) {
+      const clean = patientId.replace(/^usr_/, '').replace(/_example_com$/, '').replace(/_/g, ' ');
+      return clean.charAt(0).toUpperCase() + clean.slice(1);
+    }
+    return patientId || 'Valued Patient';
   };
 
   const getServiceName = (serviceId: string) => {
