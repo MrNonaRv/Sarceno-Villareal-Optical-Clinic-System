@@ -55,10 +55,13 @@ service cloud.firestore {
     }
 
     // Users Collection
-    match /users/{userId} {
-      allow read: if isValidId(userId);
-      allow create, update: if isValidId(userId) && isValidUser(incoming());
-      allow delete: if isValidId(userId) && isAdmin();
+    match /users {
+      allow list: if isAdmin();
+      match /{userId} {
+        allow read: if isValidId(userId);
+        allow create, update: if isValidId(userId) && isValidUser(incoming());
+        allow delete: if isValidId(userId) && isAdmin();
+      }
     }
 
     // Services Collection

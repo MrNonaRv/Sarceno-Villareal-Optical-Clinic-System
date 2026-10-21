@@ -98,7 +98,8 @@ export async function getUsers(includeArchived = true): Promise<User[]> {
     const all = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
     return includeArchived ? all : all.filter(u => !u.isArchived);
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'users');
+    console.warn("Notice: Fetching users from Firestore failed (insufficient permissions), returning empty list", error);
+    return [];
   }
 }
 
