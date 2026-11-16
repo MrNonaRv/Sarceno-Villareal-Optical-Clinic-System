@@ -369,7 +369,7 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
       if (!s.exists()) return;
       const a = s.data() as Appointment;
       const msg =
-        status === 'Confirmed' ? `Sarceno-Villareal Optical Clinic: Your appointment on ${a.date} at ${a.time} is CONFIRMED.` :
+        status === 'Confirmed' ? `Sarceno-Villareal Optical Clinic: Good news! Your appointment on ${a.date} at ${a.time} has been APPROVED. See you at the clinic.` :
         status === 'Cancelled' ? `Sarceno-Villareal Optical Clinic: Your appointment on ${a.date} at ${a.time} was CANCELLED. Please rebook anytime.` :
         `Sarceno-Villareal Optical Clinic: Thank you for visiting us on ${a.date}!`;
       notifyPatient(a.patientId, msg);
