@@ -1,4 +1,4 @@
-﻿import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, onSnapshot } from 'firebase/firestore';
 import { signInAnonymously } from 'firebase/auth';
 import { db, auth } from './firebase';
 import { Service, User, Appointment, AppointmentStatus } from '../types';
@@ -364,7 +364,17 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
   } catch (e) {}
 
   // SMS Notification for specific status changes
-  // SMS functionality removed
+  if (status === 'Confirmed' || status === 'Cancelled' || status === 'Completed') {
+    getDoc(doc(db, 'appointments', id)).then(s => {
+      if (!s.exists()) return;
+      const a = s.data() as Appointment;
+      const msg =
+        status === 'Confirmed' ? `Sarceno-Villareal Optical Clinic: Your appointment on ${a.date} at ${a.time} is CONFIRMED.` :
+        status === 'Cancelled' ? `Sarceno-Villareal Optical Clinic: Your appointment on ${a.date} at ${a.time} was CANCELLED. Please rebook anytime.` :
+        `Sarceno-Villareal Optical Clinic: Thank you for visiting us on ${a.date}!`;
+      notifyPatient(a.patientId, msg);
+    }).catch(() => {});
+  }
 
   try {
     await updateDoc(doc(db, 'appointments', id), { status });
@@ -385,7 +395,9 @@ export async function rescheduleAppointment(id: string, newDate: string, newTime
   } catch (e) {}
 
   // SMS Notification for rescheduling
-  // SMS functionality removed
+  getDoc(doc(db, 'appointments', id)).then(s => {
+    if (s.exists()) notifyPatient((s.data() as Appointment).patientId, `Sarceno-Villareal Optical Clinic: Your appointment was rescheduled to ${newDate} at ${newTime}.`);
+  }).catch(() => {});
 
   try {
     await updateDoc(doc(db, 'appointments', id), { date: newDate, time: newTime });

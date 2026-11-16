@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, User, Mail, Clock, CheckCircle2, Copy, Check, Printer, PlusCircle, AlertCircle, Sparkles } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -195,7 +195,7 @@ export function BookingPage() {
                 <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Selected Service</div>
                 <div className="font-semibold text-slate-900">
                   {selectedService ? selectedService.name : 'Eye Care Service'} 
-                  {selectedService && ` (â‚±${selectedService.price.toFixed(2)})`}
+                  {selectedService && ` (₱${selectedService.price.toFixed(2)})`}
                 </div>
               </div>
             </div>
@@ -250,7 +250,7 @@ export function BookingPage() {
               onClick={() => navigate('/')} 
               className="text-xs sm:text-sm text-slate-500 hover:text-slate-700 transition-colors cursor-pointer py-2"
             >
-              â† Back to Home
+              ← Back to Home
             </button>
           </div>
         </div>
@@ -323,7 +323,7 @@ export function BookingPage() {
                   <option value="" disabled>Select an optical service</option>
                   {services.map(s => (
                     <option key={s.id} value={s.id}>
-                      {s.name} - â‚±{s.price.toFixed(2)}
+                      {s.name} - ₱{s.price.toFixed(2)}
                     </option>
                   ))}
                 </select>

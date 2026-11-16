@@ -1,4 +1,4 @@
-﻿import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 
 /** Fire-and-forget SMS via the server proxy. Never throws. */
