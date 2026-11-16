@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, User, Mail, Clock, CheckCircle2, Copy, Check, Printer, PlusCircle, AlertCircle, Sparkles } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { getServices, addAppointment, getAppointments, subscribeToAppointments, getDateAvailability } from '../lib/db';
+import { notifyPatient } from '../lib/sms';
 import { Appointment, Service } from '../types';
 import { CalendarPicker } from '../components/CalendarPicker';
 
@@ -152,7 +153,7 @@ export function BookingPage() {
       setCreatedAppointment(newApt);
       setIsSuccess(true);
       
-      // SMS functionality removed
+      notifyPatient(user.id, `Sarceno-Villareal Optical Clinic: Your appointment request for ${formData.date} at ${formData.time} was received. We will confirm shortly.`);
 
     } catch (err: any) {
       setError(err.message || "Failed to book appointment.");
@@ -194,7 +195,7 @@ export function BookingPage() {
                 <div className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">Selected Service</div>
                 <div className="font-semibold text-slate-900">
                   {selectedService ? selectedService.name : 'Eye Care Service'} 
-                  {selectedService && ` (₱${selectedService.price.toFixed(2)})`}
+                  {selectedService && ` (â‚±${selectedService.price.toFixed(2)})`}
                 </div>
               </div>
             </div>
@@ -249,7 +250,7 @@ export function BookingPage() {
               onClick={() => navigate('/')} 
               className="text-xs sm:text-sm text-slate-500 hover:text-slate-700 transition-colors cursor-pointer py-2"
             >
-              ← Back to Home
+              â† Back to Home
             </button>
           </div>
         </div>
@@ -322,7 +323,7 @@ export function BookingPage() {
                   <option value="" disabled>Select an optical service</option>
                   {services.map(s => (
                     <option key={s.id} value={s.id}>
-                      {s.name} - ₱{s.price.toFixed(2)}
+                      {s.name} - â‚±{s.price.toFixed(2)}
                     </option>
                   ))}
                 </select>

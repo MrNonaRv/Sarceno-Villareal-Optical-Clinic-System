@@ -13,27 +13,37 @@ app.use(express.json());
 // IPROG SMS API Proxy Endpoint
 app.post("/api/sms/send", async (req, res) => {
   try {
-    const { recipient, message } = req.body;
+    const { recipient, message, scheduledAt } = req.body;
     
     if (!recipient || !message) {
       return res.status(400).json({ error: "Missing recipient or message parameters." });
     }
 
+    // Normalize PH numbers to the 09XXXXXXXXX format used in IPROG's docs
+    let phone = String(recipient).replace(/[^\d]/g, "");
+    if (phone.startsWith("63")) phone = "0" + phone.slice(2);
+    if (phone.length === 10 && phone.startsWith("9")) phone = "0" + phone;
+    if (!/^09\d{9}$/.test(phone)) {
+      return res.status(400).json({ error: "Invalid Philippine mobile number." });
+    }
+
     const apiToken = process.env.IPROG_SMS_API_TOKEN;
-    const endpoint = "https://www.iprogsms.com/api/v1/sms/send";
+    // Immediate send: /sms_messages. Scheduled (scheduledAt "YYYY-MM-DD hh:mmAM"): /message-reminders
+    const endpoint = scheduledAt
+      ? "https://www.iprogsms.com/api/v1/message-reminders"
+      : "https://www.iprogsms.com/api/v1/sms_messages";
 
     if (!apiToken) {
       console.warn("SMS not sent: IPROG_SMS_API_TOKEN is not configured.");
       return res.status(500).json({ error: "SMS service is not configured (missing token)." });
     }
 
-    // Try a few common JSON formats for Philippine SMS APIs if exact docs aren't clear,
-    // usually it's token, sender_id, recipient, message.
-    const payload = {
+    const payload: Record<string, string> = {
       api_token: apiToken,
-      phone_number: recipient,
+      phone_number: phone,
       message: message
     };
+    if (scheduledAt) payload.scheduled_at = scheduledAt;
 
     const response = await fetch(endpoint, {
       method: "POST",

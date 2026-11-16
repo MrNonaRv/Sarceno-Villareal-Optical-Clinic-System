@@ -1,7 +1,8 @@
-import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, onSnapshot } from 'firebase/firestore';
+﻿import { collection, doc, getDocs, getDoc, setDoc, query, where, updateDoc, onSnapshot } from 'firebase/firestore';
 import { signInAnonymously } from 'firebase/auth';
 import { db, auth } from './firebase';
 import { Service, User, Appointment, AppointmentStatus } from '../types';
+import { notifyPatient } from './sms';
 
 enum OperationType {
   CREATE = 'create',

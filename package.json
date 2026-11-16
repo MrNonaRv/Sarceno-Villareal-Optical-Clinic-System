@@ -1,5 +1,5 @@
 {
-  "name": "react-example",
+  "name": "sarceno-villareal-optical-clinic-system",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -34,7 +34,6 @@
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.3",
     "@types/express": "^4.17.21"
   }
 }
