@@ -156,6 +156,8 @@ export async function getUsers(includeArchived = true): Promise<User[]> {
 }
 
 async function syncLocalAppointmentsToRemote() {
+  // If Firestore is working, do not blindly overwrite remote changes with stale local snapshots
+  return;
   try {
     const raw = localStorage.getItem('sv_optical_appointments_local');
     if (!raw) return;
@@ -195,8 +197,10 @@ export async function getAppointments(includeArchived = false): Promise<Appointm
     
     // Merge remote and local without duplicates
     const map = new Map<string, Appointment>();
+    // Local cache fills offline gaps, but remote Firestore is truth
     localApts.forEach(a => map.set(a.id, a));
     remoteApts.forEach(a => map.set(a.id, a));
+    try { localStorage.setItem('sv_optical_appointments_local', JSON.stringify(Array.from(map.values()))); } catch (e) {}
     
     const all = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
     return includeArchived ? all : all.filter(a => !a.isArchived);
@@ -236,6 +240,7 @@ export function subscribeToAppointments(
       const map = new Map<string, Appointment>();
       localApts.forEach(a => map.set(a.id, a));
       remoteApts.forEach(a => map.set(a.id, a));
+      try { localStorage.setItem('sv_optical_appointments_local', JSON.stringify(Array.from(map.values()))); } catch (e) {}
       
       const all = Array.from(map.values()).sort((a, b) => b.createdAt - a.createdAt);
       callback(options?.includeArchived ? all : all.filter(a => !a.isArchived));
