@@ -4,7 +4,7 @@ import { Calendar, User, Mail, Clock, CheckCircle2, Copy, Check, Printer, PlusCi
 import { useAuth } from '../lib/auth';
 import { getServices, addAppointment, getAppointments, subscribeToAppointments, getDateAvailability } from '../lib/db';
 import { notifyPatient } from '../lib/sms';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Appointment, Service } from '../types';
 import { CalendarPicker } from '../components/CalendarPicker';
@@ -155,7 +155,7 @@ export function BookingPage() {
 
     try {
       if (phoneDigits !== (user.phone || '')) {
-        try { await updateDoc(doc(db, 'users', user.id), { phone: phoneDigits }); } catch (e) { console.warn('Could not save phone', e); }
+        try { await setDoc(doc(db, 'users', user.id), { phone: phoneDigits }, { merge: true }); } catch (e) { console.warn('Could not save phone', e); }
       }
       const newApt = await addAppointment({
         patientId: user.id,

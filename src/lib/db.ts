@@ -350,8 +350,11 @@ export async function addAppointment(appointment: Omit<Appointment, 'id' | 'crea
       additionalNotes: newAppointment.additionalNotes || '',
       createdAt: newAppointment.createdAt
     });
+    console.log('[Firestore] Successfully created appointment in Firestore:', id);
   } catch (error) {
-    console.warn("Firestore Error (local-only fallback): ", error);
+    console.error("Firestore Error creating appointment:", error);
+    // If it threw permission denied or other Firestore error, surface it clearly
+    handleFirestoreError(error, OperationType.CREATE, `appointments/${id}`);
   }
 
   return newAppointment;
