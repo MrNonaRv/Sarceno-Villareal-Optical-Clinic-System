@@ -74,15 +74,12 @@ service cloud.firestore {
     // Appointments Collection
     match /appointments/{appointmentId} {
       allow read: if isValidId(appointmentId);
-      allow create: if isSignedIn() && isValidId(appointmentId) 
+      allow create: if isValidId(appointmentId) 
         && isValidAppointment(incoming())
-        && incoming().status in ['Pending', 'Confirmed']
-        && (incoming().patientId == request.auth.uid || isAdmin());
+        && incoming().status in ['Pending', 'Confirmed'];
       allow update: if isValidId(appointmentId) 
-        && isValidAppointment(incoming())
-        && incoming().createdAt == existing().createdAt;
+        && incoming().status in ['Pending', 'Confirmed', 'Completed', 'Cancelled'];
       allow delete: if isValidId(appointmentId) && isAdmin();
     }
   }
 }
-

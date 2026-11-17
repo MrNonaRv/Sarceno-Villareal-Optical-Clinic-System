@@ -4,6 +4,8 @@ import { Calendar, User, Mail, Clock, CheckCircle2, Copy, Check, Printer, PlusCi
 import { useAuth } from '../lib/auth';
 import { getServices, addAppointment, getAppointments, subscribeToAppointments, getDateAvailability } from '../lib/db';
 import { notifyPatient } from '../lib/sms';
+import { doc, updateDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import { Appointment, Service } from '../types';
 import { CalendarPicker } from '../components/CalendarPicker';
 
@@ -22,6 +24,7 @@ export function BookingPage() {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
+    phone: '',
     serviceId: '',
     date: todayStr,
     time: '',
@@ -57,7 +60,8 @@ export function BookingPage() {
       setFormData(prev => ({
         ...prev,
         fullName: `${user.firstName} ${user.lastName}`,
-        email: user.email
+        email: user.email,
+        phone: user.phone || ''
       }));
     } else {
       navigate('/login');
@@ -138,10 +142,21 @@ export function BookingPage() {
       return;
     }
     
+    // Mobile number is required so we can send SMS updates (PH format)
+    let phoneDigits = formData.phone.replace(/[^\d]/g, '');
+    if (phoneDigits.startsWith('63')) phoneDigits = '0' + phoneDigits.slice(2);
+    if (!/^09\d{9}$/.test(phoneDigits)) {
+      setError('Please enter a valid mobile number (e.g. 09171234567) so we can text you about your appointment.');
+      return;
+    }
+
     setIsLoading(true);
     setError('');
 
     try {
+      if (phoneDigits !== (user.phone || '')) {
+        try { await updateDoc(doc(db, 'users', user.id), { phone: phoneDigits }); } catch (e) { console.warn('Could not save phone', e); }
+      }
       const newApt = await addAppointment({
         patientId: user.id,
         serviceId: formData.serviceId,
@@ -296,6 +311,18 @@ export function BookingPage() {
                   name="email"
                   required
                   value={formData.email}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-base sm:text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Mobile Number * <span className="normal-case font-normal text-slate-400">(for SMS appointment updates)</span></label>
+                <input
+                  type="tel"
+                  name="phone"
+                  required
+                  placeholder="09171234567"
+                  value={formData.phone}
                   onChange={handleChange}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all text-base sm:text-sm"
                 />

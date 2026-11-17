@@ -353,32 +353,60 @@ export async function addAppointment(appointment: Omit<Appointment, 'id' | 'crea
 }
 
 export async function updateAppointmentStatus(id: string, status: AppointmentStatus): Promise<void> {
-  // Update local cache
+  let patientId = '';
+  let appointmentDate = '';
+  let appointmentTime = '';
+
+  // 1. Update local cache immediately
   try {
     const existingRaw = localStorage.getItem('sv_optical_appointments_local');
     if (existingRaw) {
       const existingList: Appointment[] = JSON.parse(existingRaw);
-      const updated = existingList.map(a => a.id === id ? { ...a, status } : a);
+      const updated = existingList.map(a => {
+        if (a.id === id) {
+          patientId = a.patientId;
+          appointmentDate = a.date;
+          appointmentTime = a.time;
+          return { ...a, status };
+        }
+        return a;
+      });
       localStorage.setItem('sv_optical_appointments_local', JSON.stringify(updated));
     }
-  } catch (e) {}
-
-  // SMS Notification for specific status changes
-  if (status === 'Confirmed' || status === 'Cancelled' || status === 'Completed') {
-    getDoc(doc(db, 'appointments', id)).then(s => {
-      if (!s.exists()) return;
-      const a = s.data() as Appointment;
-      const msg =
-        status === 'Confirmed' ? `Sarceno-Villareal Optical Clinic: Good news! Your appointment on ${a.date} at ${a.time} has been APPROVED. See you at the clinic.` :
-        status === 'Cancelled' ? `Sarceno-Villareal Optical Clinic: Your appointment on ${a.date} at ${a.time} was CANCELLED. Please rebook anytime.` :
-        `Sarceno-Villareal Optical Clinic: Thank you for visiting us on ${a.date}!`;
-      notifyPatient(a.patientId, msg);
-    }).catch(() => {});
+  } catch (e) {
+    console.warn("Could not update local storage appointments", e);
   }
 
+  // 2. Try to get details from Firestore if not found in local cache
+  if (!patientId) {
+    try {
+      const s = await getDoc(doc(db, 'appointments', id));
+      if (s.exists()) {
+        const a = s.data() as Appointment;
+        patientId = a.patientId;
+        appointmentDate = a.date;
+        appointmentTime = a.time;
+      }
+    } catch (e) {}
+  }
+
+  // 3. Send SMS notification
+  if (patientId && (status === 'Confirmed' || status === 'Cancelled' || status === 'Completed')) {
+    const msg =
+      status === 'Confirmed' ? `Sarceno-Villareal Optical Clinic: Good news! Your appointment on ${appointmentDate} at ${appointmentTime} has been APPROVED. See you at the clinic.` :
+      status === 'Cancelled' ? `Sarceno-Villareal Optical Clinic: Your appointment on ${appointmentDate} at ${appointmentTime} was CANCELLED. Please rebook anytime.` :
+      `Sarceno-Villareal Optical Clinic: Thank you for visiting us on ${appointmentDate}!`;
+    
+    // Asynchronously notify patient without blocking UI
+    notifyPatient(patientId, msg).catch(err => console.error("[SMS Notification error]:", err));
+  }
+
+  // 4. Update Firestore
   try {
     await updateDoc(doc(db, 'appointments', id), { status });
+    console.log(`[Firestore] Successfully updated appointment ${id} to ${status}`);
   } catch (error) {
+    console.error("Failed to update status in Firestore:", error);
     handleFirestoreError(error, OperationType.UPDATE, `appointments/${id}`);
   }
 }
