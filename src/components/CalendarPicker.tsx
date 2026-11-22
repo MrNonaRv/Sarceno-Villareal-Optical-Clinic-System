@@ -146,7 +146,7 @@ export function CalendarPicker({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <div className="flex items-center gap-2 p-2 bg-white rounded-xl border border-emerald-200/80 shadow-2xs">
             <span className="w-3 h-3 rounded-full bg-emerald-500 shrink-0 ring-2 ring-emerald-100"></span>
-            <span className="font-semibold text-emerald-900 truncate">Available (1-6 Open)</span>
+            <span className="font-semibold text-emerald-900 truncate">Available (Open Slot)</span>
           </div>
           <div className="flex items-center gap-2 p-2 bg-white rounded-xl border border-rose-200/80 shadow-2xs">
             <span className="w-3 h-3 rounded-full bg-rose-500 shrink-0 ring-2 ring-rose-100"></span>
@@ -278,7 +278,7 @@ export function CalendarPicker({
                         ? 'bg-amber-100 text-amber-900 border border-amber-200'
                         : 'bg-emerald-100 text-emerald-900 border border-emerald-200'
                   }`}>
-                    {remainingSlots} open
+                    Open
                   </span>
                 );
               }

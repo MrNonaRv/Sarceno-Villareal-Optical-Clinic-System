@@ -54,8 +54,7 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
 // Initial services to seed if empty
 export const INITIAL_SERVICES: Omit<Service, 'id' | 'createdAt'>[] = [
   { name: 'Comprehensive Eye Exam', durationMinutes: 60, price: 500, description: 'Complete eye health assessment including vision testing, eye pressure measurement, and disease screening.' },
-  { name: 'Eyeglass Fitting', durationMinutes: 45, price: 500, description: 'Expert fitting and selection of premium eyewear.' },
-  { name: 'Contact Lens Consultation', durationMinutes: 30, price: 500, description: 'Professional guidance on contact lens options and fitting.' },
+  { name: 'Eyeglass Fitting and Consultation', durationMinutes: 45, price: 500, description: 'Expert fitting and selection of premium eyewear.' },
   { name: 'Vision Screening', durationMinutes: 30, price: 500, description: 'Quick vision assessment for busy schedules.' },
   { name: 'Pediatric Eye Exam', durationMinutes: 45, price: 500, description: 'Specialized eye exams for children with early detection.' },
 ];
@@ -350,11 +349,8 @@ export async function addAppointment(appointment: Omit<Appointment, 'id' | 'crea
       additionalNotes: newAppointment.additionalNotes || '',
       createdAt: newAppointment.createdAt
     });
-    console.log('[Firestore] Successfully created appointment in Firestore:', id);
   } catch (error) {
-    console.error("Firestore Error creating appointment:", error);
-    // If it threw permission denied or other Firestore error, surface it clearly
-    handleFirestoreError(error, OperationType.CREATE, `appointments/${id}`);
+    console.warn("Firestore Error (local-only fallback): ", error);
   }
 
   return newAppointment;
@@ -364,6 +360,7 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
   let patientId = '';
   let appointmentDate = '';
   let appointmentTime = '';
+  let serviceId = '';
 
   // 1. Update local cache immediately
   try {
@@ -375,6 +372,7 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
           patientId = a.patientId;
           appointmentDate = a.date;
           appointmentTime = a.time;
+          serviceId = a.serviceId;
           return { ...a, status };
         }
         return a;
@@ -386,7 +384,7 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
   }
 
   // 2. Try to get details from Firestore if not found in local cache
-  if (!patientId) {
+  if (!patientId || !serviceId) {
     try {
       const s = await getDoc(doc(db, 'appointments', id));
       if (s.exists()) {
@@ -394,16 +392,53 @@ export async function updateAppointmentStatus(id: string, status: AppointmentSta
         patientId = a.patientId;
         appointmentDate = a.date;
         appointmentTime = a.time;
+        serviceId = a.serviceId;
       }
     } catch (e) {}
   }
 
   // 3. Send SMS notification
   if (patientId && (status === 'Confirmed' || status === 'Cancelled' || status === 'Completed')) {
-    const msg =
-      status === 'Confirmed' ? `Sarceno-Villareal Optical Clinic: Good news! Your appointment on ${appointmentDate} at ${appointmentTime} has been APPROVED. See you at the clinic.` :
-      status === 'Cancelled' ? `Sarceno-Villareal Optical Clinic: Your appointment on ${appointmentDate} at ${appointmentTime} was CANCELLED. Please rebook anytime.` :
-      `Sarceno-Villareal Optical Clinic: Thank you for visiting us on ${appointmentDate}!`;
+    let serviceName = 'Eye Care Service';
+    let patientFirstName = 'Valued Patient';
+    try {
+      const svcs = await getServices();
+      const usrs = await getUsers();
+      const foundSvc = svcs.find(s => s.id === serviceId);
+      if (foundSvc) serviceName = foundSvc.name;
+      const foundUsr = usrs.find(u => u.id === patientId);
+      if (foundUsr && foundUsr.firstName) patientFirstName = foundUsr.firstName;
+    } catch (e) {}
+
+    let msg = '';
+    if (status === 'Confirmed') {
+      msg = 
+        `APPOINTMENT APPROVED: Sarceno-Villareal Optical Clinic Inc.\n\n` +
+        `Hello ${patientFirstName},\n` +
+        `Good news! Your booking for ${serviceName} on ${appointmentDate} at ${appointmentTime} has been APPROVED.\n\n` +
+        `Booking Details:\n` +
+        `Date: ${appointmentDate}\n` +
+        `Time: ${appointmentTime}\n` +
+        `Service: ${serviceName}\n` +
+        `Staff: Dr. Sarceno / Villareal\n\n` +
+        `Service Location:\nPoblacion, Tabuc, Mambusao, Capiz Philippines\n\n` +
+        `If you need further assistance, please contact us on 09171234567.\n` +
+        `See you at the clinic!\n` +
+        `Sarceno-Villareal Optical Clinic Inc`;
+    } else if (status === 'Cancelled') {
+      msg = 
+        `APPOINTMENT CANCELLED: Sarceno-Villareal Optical Clinic Inc.\n\n` +
+        `Hello ${patientFirstName},\n` +
+        `Your appointment for ${serviceName} originally scheduled on ${appointmentDate} at ${appointmentTime} has been officially CANCELLED.\n\n` +
+        `If this was a mistake or you wish to reschedule, you can rebook anytime via our online portal or contact us on 09171234567.\n\n` +
+        `Sarceno-Villareal Optical Clinic Inc`;
+    } else if (status === 'Completed') {
+      msg = 
+        `ITEM READY / COMPLETED: Sarceno-Villareal Optical Clinic Inc.\n\n` +
+        `Hello ${patientFirstName},\n` +
+        `We are pleased to inform you that your visit and item (${serviceName}) on ${appointmentDate} is marked as COMPLETED and ready!\n\n` +
+        `Thank you for choosing Sarceno-Villareal Optical Clinic Inc. Please contact us on 09171234567 for any inquiries.`;
+    }
     
     // Asynchronously notify patient without blocking UI
     notifyPatient(patientId, msg).catch(err => console.error("[SMS Notification error]:", err));

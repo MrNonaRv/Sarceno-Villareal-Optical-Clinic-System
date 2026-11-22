@@ -4,7 +4,7 @@ import { Calendar, User, Mail, Clock, CheckCircle2, Copy, Check, Printer, PlusCi
 import { useAuth } from '../lib/auth';
 import { getServices, addAppointment, getAppointments, subscribeToAppointments, getDateAvailability } from '../lib/db';
 import { notifyPatient } from '../lib/sms';
-import { doc, updateDoc, setDoc } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Appointment, Service } from '../types';
 import { CalendarPicker } from '../components/CalendarPicker';
@@ -155,7 +155,7 @@ export function BookingPage() {
 
     try {
       if (phoneDigits !== (user.phone || '')) {
-        try { await setDoc(doc(db, 'users', user.id), { phone: phoneDigits }, { merge: true }); } catch (e) { console.warn('Could not save phone', e); }
+        try { await updateDoc(doc(db, 'users', user.id), { phone: phoneDigits }); } catch (e) { console.warn('Could not save phone', e); }
       }
       const newApt = await addAppointment({
         patientId: user.id,
@@ -168,7 +168,30 @@ export function BookingPage() {
       setCreatedAppointment(newApt);
       setIsSuccess(true);
       
+      // Immediate confirmation SMS
       notifyPatient(user.id, `Sarceno-Villareal Optical Clinic: Your appointment request for ${formData.date} at ${formData.time} was received. We will confirm shortly.`);
+
+      // Same-Day Appointment Reminder SMS (scheduled for 08:00 AM on the appointment date)
+      const reminderScheduledStr = `${formData.date} 08:00AM`;
+      const patientFirstName = user.firstName || 'Client';
+      const serviceObj = services.find(s => s.id === formData.serviceId);
+      const serviceName = serviceObj ? serviceObj.name : 'Eye Care Service';
+
+      const reminderMsg = 
+        `REMINDER: You have a booking with Sarceno-Villareal Optical Clinic Inc.\n\n` +
+        `Hello ${patientFirstName},\n` +
+        `This is just to remind you of your booking for ${serviceName} with Sarceno-Villareal Optical Clinic Inc.\n\n` +
+        `Booking Details:\n` +
+        `Date: ${formData.date}\n` +
+        `Time: ${formData.time}\n` +
+        `Service: ${serviceName}\n` +
+        `Staff: Dr. Sarceno / Villareal\n\n` +
+        `Service Location:\nPoblacion, Tabuc, Mambusao, Capiz Philippines\n\n` +
+        `If you need further assistance with your booking, please contact us on 09171234567 or email us at support@sarcenovillarealoptical.com.\n\n` +
+        `We are looking forward to meeting you.\n` +
+        `Sarceno-Villareal Optical Clinic Inc`;
+
+      notifyPatient(user.id, reminderMsg, reminderScheduledStr);
 
     } catch (err: any) {
       setError(err.message || "Failed to book appointment.");

@@ -1,8 +1,8 @@
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase';
 
-/** Send SMS via the backend endpoint */
-export async function sendSms(recipient: string, message: string): Promise<boolean> {
+/** Send SMS via the backend endpoint (with optional scheduling) */
+export async function sendSms(recipient: string, message: string, scheduledAt?: string): Promise<boolean> {
   if (!recipient) {
     console.warn('[SMS] No recipient phone number provided');
     return false;
@@ -11,14 +11,14 @@ export async function sendSms(recipient: string, message: string): Promise<boole
     const res = await fetch('/api/sms/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ recipient, message })
+      body: JSON.stringify({ recipient, message, scheduledAt })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       console.error('[SMS] Send failed with status', res.status, data);
       return false;
     }
-    console.log('[SMS] Successfully sent to', recipient, data);
+    console.log('[SMS] Successfully sent/scheduled to', recipient, data);
     return true;
   } catch (e) {
     console.error('[SMS] Request error:', e);
@@ -26,8 +26,8 @@ export async function sendSms(recipient: string, message: string): Promise<boole
   }
 }
 
-/** Looks up the patient phone from Firestore or localStorage, then sends SMS */
-export async function notifyPatient(patientId: string, message: string): Promise<void> {
+/** Looks up the patient phone from Firestore or localStorage, then sends SMS (with optional scheduling) */
+export async function notifyPatient(patientId: string, message: string, scheduledAt?: string): Promise<void> {
   try {
     let phone: string | undefined;
 
@@ -66,7 +66,7 @@ export async function notifyPatient(patientId: string, message: string): Promise
 
     if (phone) {
       console.log(`[SMS] Sending notification to ${phone} for patient ${patientId}`);
-      await sendSms(phone, message);
+      await sendSms(phone, message, scheduledAt);
     } else {
       console.warn(`[SMS] Could not find phone number for patient ${patientId}`);
     }
