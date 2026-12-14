@@ -26,22 +26,31 @@ export async function sendSms(recipient: string, message: string, scheduledAt?: 
   }
 }
 
-/** Looks up the patient phone from Firestore or localStorage, then sends SMS (with optional scheduling) */
-export async function notifyPatient(patientId: string, message: string, scheduledAt?: string): Promise<void> {
+/** Looks up the patient phone from directPhone, Firestore, or localStorage, then sends SMS */
+export async function notifyPatient(patientId: string, message: string, scheduledAt?: string, directPhone?: string): Promise<void> {
   try {
-    let phone: string | undefined;
+    let phone: string | undefined = directPhone;
 
-    // Check Firestore user profile
-    try {
-      const snap = await getDoc(doc(db, 'users', patientId));
-      if (snap.exists() && snap.data().phone) {
-        phone = snap.data().phone;
-      }
-    } catch (err) {
-      console.warn('[SMS] Firestore user lookup failed, falling back to local cache', err);
+    // 1. Check directPhone if provided
+    if (phone) {
+      console.log(`[SMS] Using direct phone ${phone} for patient ${patientId}`);
+      await sendSms(phone, message, scheduledAt);
+      return;
     }
 
-    // Fallback: check localStorage cached users
+    // 2. Check active session user
+    if (!phone) {
+      try {
+        const raw = localStorage.getItem('sv_optical_session_user');
+        if (raw) {
+          const s = JSON.parse(raw);
+          if (s && s.id === patientId && s.phone) phone = s.phone;
+          else if (s && s.phone) phone = s.phone; // fallback to active session phone
+        }
+      } catch (e) {}
+    }
+
+    // 3. Check localStorage cached users
     if (!phone) {
       try {
         const raw = localStorage.getItem('sv_optical_users_local');
@@ -53,15 +62,16 @@ export async function notifyPatient(patientId: string, message: string, schedule
       } catch (e) {}
     }
 
-    // Fallback: check active session user if same ID
+    // 4. Check Firestore user profile
     if (!phone) {
       try {
-        const raw = localStorage.getItem('sv_optical_session_user');
-        if (raw) {
-          const s = JSON.parse(raw);
-          if (s && s.id === patientId && s.phone) phone = s.phone;
+        const snap = await getDoc(doc(db, 'users', patientId));
+        if (snap.exists() && snap.data().phone) {
+          phone = snap.data().phone;
         }
-      } catch (e) {}
+      } catch (err) {
+        console.warn('[SMS] Firestore user lookup failed', err);
+      }
     }
 
     if (phone) {

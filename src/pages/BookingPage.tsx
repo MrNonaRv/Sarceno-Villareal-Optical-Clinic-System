@@ -169,7 +169,12 @@ export function BookingPage() {
       setIsSuccess(true);
       
       // Immediate confirmation SMS
-      notifyPatient(user.id, `Sarceno-Villareal Optical Clinic: Your appointment request for ${formData.date} at ${formData.time} was received. We will confirm shortly.`);
+      notifyPatient(
+        user.id, 
+        `Sarceno-Villareal Optical Clinic: Your appointment request for ${formData.date} at ${formData.time} was received. We will confirm shortly.`,
+        undefined,
+        phoneDigits
+      );
 
       // Same-Day Appointment Reminder SMS (scheduled for 08:00 AM on the appointment date)
       const reminderScheduledStr = `${formData.date} 08:00AM`;
@@ -191,7 +196,7 @@ export function BookingPage() {
         `We are looking forward to meeting you.\n` +
         `Sarceno-Villareal Optical Clinic Inc`;
 
-      notifyPatient(user.id, reminderMsg, reminderScheduledStr);
+      notifyPatient(user.id, reminderMsg, reminderScheduledStr, phoneDigits);
 
     } catch (err: any) {
       setError(err.message || "Failed to book appointment.");

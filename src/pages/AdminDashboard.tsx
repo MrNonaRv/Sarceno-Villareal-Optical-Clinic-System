@@ -163,15 +163,7 @@ export function AdminDashboard() {
     }
   };
 
-  const fillAdminDemo = () => {
-    setAdminEmail('staff@example.com');
-    setAdminPassword('password123');
-  };
 
-  const fillPrimaryAdminDemo = () => {
-    setAdminEmail('gazzingganapp@gmail.com');
-    setAdminPassword('password123');
-  };
 
   const handleAdminLogout = async () => {
     await logout();
@@ -442,30 +434,7 @@ export function AdminDashboard() {
             </button>
           </div>
 
-          {/* Quick Demo Login Fill */}
-          <div className="mt-5 pt-5 border-t border-slate-700/60">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 text-center mb-2.5">
-              Admin Quick Demo Fill
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={fillAdminDemo}
-                className="min-h-[38px] px-3 py-2 text-xs font-medium text-slate-300 bg-slate-700/50 hover:bg-slate-700 hover:text-white border border-slate-600/50 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Shield size={13} />
-                <span>Staff Demo</span>
-              </button>
-              <button
-                type="button"
-                onClick={fillPrimaryAdminDemo}
-                className="min-h-[38px] px-3 py-2 text-xs font-medium text-slate-300 bg-slate-700/50 hover:bg-slate-700 hover:text-white border border-slate-600/50 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Lock size={13} />
-                <span>Super Admin</span>
-              </button>
-            </div>
-          </div>
+
 
           <div className="mt-5 text-center">
             <Link 

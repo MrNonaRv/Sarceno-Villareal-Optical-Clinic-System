@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, UserCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 
 export function LoginPage() {
@@ -63,15 +63,7 @@ export function LoginPage() {
     }
   };
 
-  const fillPatientDemo = () => {
-    setEmail('patient@example.com');
-    setPassword('password123');
-  };
 
-  const fillPatientDemo2 = () => {
-    setEmail('jane.smith@example.com');
-    setPassword('password123');
-  };
 
   return (
     <div className="min-h-[calc(100vh-64px)] flex items-center justify-center bg-slate-50 p-4 py-12">
@@ -171,30 +163,7 @@ export function LoginPage() {
           </button>
         </div>
 
-        {/* Demo Fast Login Helper */}
-        <div className="mt-6 pt-6 border-t border-slate-100">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 text-center mb-3">
-            Quick Demo Fill
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={fillPatientDemo}
-              className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <UserCheck size={14} />
-              <span>Demo Patient (1)</span>
-            </button>
-            <button
-              type="button"
-              onClick={fillPatientDemo2}
-              className="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-200 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <UserCheck size={14} />
-              <span>Demo Patient (2)</span>
-            </button>
-          </div>
-        </div>
+
         
         <div className="mt-6 text-center text-slate-600 text-sm">
           Don't have an account?{' '}
