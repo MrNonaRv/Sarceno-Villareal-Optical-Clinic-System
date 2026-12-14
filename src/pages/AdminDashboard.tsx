@@ -55,6 +55,7 @@ import { Appointment, User, Service, AppointmentStatus } from '../types';
 import { CalendarPicker } from '../components/CalendarPicker';
 import { ReportsAndAnalytics } from '../components/ReportsAndAnalytics';
 
+
 export function AdminDashboard() {
   const { user, isAdmin, login, loginWithGoogle, logout } = useAuth();
   const navigate = useNavigate();
@@ -97,6 +98,7 @@ export function AdminDashboard() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
   };
+
 
   // If user is admin/staff, load data and subscribe to real-time updates
   useEffect(() => {
