@@ -351,6 +351,19 @@ export function AdminDashboard() {
             </div>
           )}
 
+          <div className="mb-4">
+            <button
+              type="button"
+              onClick={() => {
+                setAdminEmail('admin@gmail.com');
+                setAdminPassword('admin123');
+              }}
+              className="w-full py-2 px-3 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <span>✨ Quick Admin Fill (admin@gmail.com / admin123)</span>
+            </button>
+          </div>
+
           <form onSubmit={handleAdminLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
